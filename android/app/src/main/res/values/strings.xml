@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meter NG</string>
+    <string name="vpn_channel_name">Meter data control</string>
+    <string name="vpn_channel_description">Shows the active Meter NG focus or block lane.</string>
+</resources>

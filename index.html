@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b09">
+  <meta name="description" content="Meter NG — a browser prototype for monitoring Nigerian SIM data and sealing app access.">
+  <title>Meter NG — Data, with boundaries</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080b09'/%3E%3Cpath d='M6 23a10 10 0 1 1 20 0' fill='none' stroke='%23c6ff4a' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M16 23l6-7' stroke='%23c6ff4a' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='23' r='2.2' fill='%23c6ff4a'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 18a8.5 8.5 0 1 1 15 0"/><path d="M12 18l4.2-5.2"/><circle cx="12" cy="18" r="1.4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+    <symbol id="i-sim" viewBox="0 0 24 24"><path d="M7 3.5h7l3.5 3.5v13.5H7z"/><path d="M10 9h4v4h-4z"/><path d="M10 16h4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 3 5.8 13h5.4l-.7 8 7.7-10h-5.4z"/></symbol>
+    <symbol id="i-ledger" viewBox="0 0 24 24"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13"/><path d="m14 7 5 5-5 5"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/><path d="M12 14v2.5"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 6.6-1.6"/><path d="M12 14v2.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M7.2 5.8a8 8 0 1 0 9.6 0"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4 9.5a12 12 0 0 1 16 0"/><path d="M7 13a8 8 0 0 1 10 0"/><path d="M10 16.5a3.5 3.5 0 0 1 4 0"/><circle cx="12" cy="19.5" r=".8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 6 9 6-9 6z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24"><path d="M5 19v-4M9.7 19V9M14.3 19V6M19 19V3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 23.5a10.5 10.5 0 1 1 21 0"/><path d="M16 23.5 22.5 16"/><circle cx="16" cy="23.5" r="2.2"/></svg>
+        </span>
+        <span class="brand-name">meter<span>NG</span></span>
+      </div>
+      <p class="brand-tag">Data, with boundaries.</p>
+
+      <nav class="side-nav" aria-label="Primary navigation">
+        <button class="nav-link is-active" data-scroll="overview">
+          <svg><use href="#i-gauge"/></svg><span>Live flow</span><i></i>
+        </button>
+        <button class="nav-link" data-scroll="apps">
+          <svg><use href="#i-grid"/></svg><span>Apps</span><em id="navAppsCount">8</em><i></i>
+        </button>
+        <button class="nav-link" data-scroll="sims">
+          <svg><use href="#i-sim"/></svg><span>SIMs</span><i></i>
+        </button>
+        <button class="nav-link" data-scroll="hyperlane">
+          <svg><use href="#i-bolt"/></svg><span>Hyperlane</span><b>NEW</b><i></i>
+        </button>
+        <button class="nav-link" data-scroll="ledger">
+          <svg><use href="#i-ledger"/></svg><span>Ledger</span><i></i>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-status">
+        <span class="pulse-dot"></span>
+        <div><strong>Browser prototype</strong><span>Telemetry simulated</span></div>
+      </div>
+      <button class="sidebar-note" id="notesBtn">
+        <svg><use href="#i-info"/></svg><span>Build notes</span><svg class="note-arrow"><use href="#i-arrow-up"/></svg>
+      </button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <span class="brand-mark small"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 23.5a10.5 10.5 0 1 1 21 0"/><path d="M16 23.5 22.5 16"/><circle cx="16" cy="23.5" r="2.2"/></svg></span>
+          <span class="brand-name">meter<span>NG</span></span>
+        </div>
+        <div class="topbar-meta">
+          <span class="topbar-loc">Lagos, NG</span><span class="divider">/</span>
+          <span id="clock">--:--:--</span><span class="wat">WAT</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="sim-chip"><span class="pulse-dot"></span>Simulation</span>
+          <button class="icon-button" id="notesBtnTop" aria-label="Open build notes"><svg><use href="#i-info"/></svg></button>
+          <button class="avatar-button" aria-label="Profile">AO</button>
+        </div>
+      </header>
+
+      <section class="hero" id="overview">
+        <div class="hero-main">
+          <p class="eyebrow"><span class="eyebrow-line"></span> Data control centre</p>
+          <h1>Your data,<br><em>under control.</em></h1>
+          <p class="hero-sub">One SIM. Eight apps. Nothing moves without your say-so.</p>
+        </div>
+        <div class="hero-aside">
+          <span class="live-pill"><span class="pulse-dot"></span> Live meter</span>
+          <p>Sampling every <strong>1.1s</strong>.<br>Last counter sync <strong id="lastSync">2s</strong> ago.</p>
+          <div class="hero-meta">
+            <span>Meter ID <b>NG-04F2</b></span>
+            <span>Precision <b>±0.4%</b></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="stat-strip" aria-label="SIM summary">
+        <article class="stat">
+          <div class="stat-label">Data left <button class="mini-info" data-modal="accuracy" aria-label="How precision is calculated"><svg><use href="#i-info"/></svg></button></div>
+          <div class="stat-value"><span id="balanceValue">12.84</span><span class="unit">GB</span></div>
+          <div class="stat-foot"><span id="planLabel">MTN 20GB Monthly</span><span class="delta" id="balanceDelta">−0.82 MB</span></div>
+          <div class="progress"><span id="balanceBar" style="width:64%"></span></div>
+        </article>
+        <article class="stat">
+          <div class="stat-label">Used today</div>
+          <div class="stat-value"><span id="usedToday">184.2</span><span class="unit">MB</span></div>
+          <div class="stat-foot"><span id="usedRate">0.84 MB/min</span><span class="delta down" id="savedToday">−62% vs raw</span></div>
+        </article>
+        <article class="stat">
+          <div class="stat-label">Effective speed</div>
+          <div class="stat-value"><span id="speedValue">57.6</span><span class="unit">Mbps</span></div>
+          <div class="stat-foot"><span id="networkLabel">MTN 5G · 28ms</span><span class="delta up" id="speedDelta">+184%</span></div>
+        </article>
+        <article class="stat">
+          <div class="stat-label">Active lane</div>
+          <div class="stat-value small" id="laneValue">All apps</div>
+          <div class="stat-foot"><span id="laneSub">8 apps can use data</span><button class="text-button" id="focusFromStat">Focus →</button></div>
+        </article>
+      </section>
+
+      <div class="dashboard-grid">
+        <section class="panel flow-panel">
+          <div class="panel-head">
+            <div><p class="eyebrow">Live throughput</p><h2>Data flow</h2></div>
+            <div class="segmented" role="group" aria-label="Chart range">
+              <button class="is-active" data-range="60">60s</button>
+              <button data-range="150">3m</button>
+              <button data-range="300">5m</button>
+            </div>
+          </div>
+          <div class="chart-shell">
+            <div class="chart-scale"><span id="scaleMax">3.2</span><span id="scaleMid">1.6</span><span>0</span></div>
+            <div class="chart-canvas" id="chartCanvas">
+              <svg id="flowChart" viewBox="0 0 640 200" preserveAspectRatio="none" role="img" aria-label="Live metered data throughput over time">
+                <defs>
+                  <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#c6ff4a" stop-opacity=".28"/>
+                    <stop offset="100%" stop-color="#c6ff4a" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <g class="chart-grid">
+                  <line x1="0" y1="1" x2="640" y2="1"/><line x1="0" y1="50" x2="640" y2="50"/>
+                  <line x1="0" y1="100" x2="640" y2="100"/><line x1="0" y1="150" x2="640" y2="150"/>
+                  <line x1="0" y1="199" x2="640" y2="199"/>
+                </g>
+                <path id="baselinePath" class="chart-line baseline" d=""/>
+                <path id="actualArea" class="chart-area" d=""/>
+                <path id="actualPath" class="chart-line actual" d=""/>
+                <circle id="chartDot" class="chart-dot" cx="640" cy="100" r="4"/>
+              </svg>
+              <div class="chart-tooltip" id="chartTooltip" hidden></div>
+            </div>
+          </div>
+          <div class="flow-footer">
+            <div class="flow-now"><span class="pulse-dot"></span><strong id="flowNow">0.00</strong><span>MB/s now</span></div>
+            <div class="flow-legend"><span class="legend actual"></span>Metered <span class="legend baseline"></span>Unoptimized</div>
+            <div class="flow-saved">Saved this session <strong id="sessionSaved">0.00 MB</strong></div>
+          </div>
+          <div class="top-apps">
+            <div class="top-apps-head"><span>Largest flows</span><span>Rate</span></div>
+            <div id="topApps"></div>
+          </div>
+        </section>
+
+        <aside class="right-stack">
+          <section class="panel focus-panel" id="focusPanel">
+            <div class="panel-head compact">
+              <div><p class="eyebrow">Focus lane</p><h2>One app only.</h2></div>
+              <span class="status-tag" id="laneStatus">OPEN</span>
+            </div>
+            <p class="panel-desc">Seal every other app. Leave the chosen app and its lane closes too.</p>
+            <div class="focus-picker">
+              <button class="picker-button" id="focusPickerBtn" aria-haspopup="listbox" aria-expanded="false">
+                <span class="app-icon" id="focusPickerIcon"></span>
+                <span class="picker-text"><small>Allow only</small><strong id="focusPickerName">YouTube</strong></span>
+                <svg class="picker-chevron"><use href="#i-chevron"/></svg>
+              </button>
+              <div class="picker-menu" id="focusPickerMenu" role="listbox" aria-label="Choose focus app" hidden></div>
+            </div>
+            <button class="focus-launch" id="focusLaunch">
+              <span class="focus-launch-icon"><svg><use href="#i-lock"/></svg></span>
+              <span class="focus-launch-copy"><strong>Enter focus lane</strong><small>Everything else goes dark</small></span>
+              <svg class="focus-launch-arrow"><use href="#i-arrow-up"/></svg>
+            </button>
+            <div class="focus-meta"><span>7 apps ready to seal</span><span>0 KB background</span></div>
+          </section>
+
+          <section class="panel sim-panel" id="sims">
+            <div class="panel-head compact">
+              <div><p class="eyebrow">Active SIM</p><h2 id="simName">MTN</h2></div>
+              <button class="icon-button bordered" id="switchSimBtn" aria-label="Switch or add a SIM"><svg><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="sim-number" id="simNumber">0803 ••• 4412</div>
+            <div class="sim-grid">
+              <div><span>Plan</span><strong id="simPlan">20GB Monthly</strong></div>
+              <div><span>Expires</span><strong id="simExpiry">18 Dec</strong></div>
+              <div><span>Network</span><strong id="simNetwork">5G · 28ms</strong></div>
+              <div><span>Airtime</span><strong id="simAirtime">₦1,240</strong></div>
+            </div>
+            <div class="signal-row"><span>Signal</span><div class="signal-bars" id="simBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong id="simSignal">Strong</strong></div>
+            <button class="sim-switch" id="switchSimBtnBottom"><span>Switch SIM</span><span id="simCount">4 available →</span></button>
+          </section>
+        </aside>
+      </div>
+
+      <section class="panel hyperlane-panel" id="hyperlane">
+        <div class="hyperlane-copy">
+          <div class="hyperlane-kicker"><p class="eyebrow">Hyperlane</p><span class="new-chip">EXPERIMENTAL</span></div>
+          <h2>Faster pages.<br><em>Far less data.</em></h2>
+          <p>Compresses media, freezes background sync, and strips tracker payloads. Pages move faster because there is less to carry.</p>
+          <div class="hyperlane-controls">
+            <button class="toggle" id="hyperlaneToggle" role="switch" aria-checked="true" aria-label="Toggle Hyperlane"><span></span></button>
+            <span class="toggle-label">Hyperlane <strong id="hyperlaneState">Turbo</strong></span>
+            <div class="modes" id="hyperlaneModes" role="group" aria-label="Hyperlane intensity">
+              <button data-mode="balanced">Balanced</button>
+              <button data-mode="turbo" class="is-active">Turbo</button>
+              <button data-mode="extreme">Extreme</button>
+            </div>
+          </div>
+          <p class="hyperlane-note"><svg><use href="#i-info"/></svg> Simulated engine. Real savings require the native VPN service.</p>
+          <div class="hyperlane-pillars">
+            <div><span>01</span><strong>Media downshift</strong><small>Serve the right resolution, not the biggest one.</small></div>
+            <div><span>02</span><strong>Background freeze</strong><small>Stop silent sync while an app is in focus.</small></div>
+            <div><span>03</span><strong>Payload strip</strong><small>Remove trackers, ads, and duplicate requests.</small></div>
+          </div>
+        </div>
+        <div class="hyperlane-metrics">
+          <div class="metric-big">
+            <span>Data reduction</span>
+            <strong id="dataReduction">62<span>%</span></strong>
+            <div class="metric-bar"><span id="dataReductionBar"></span></div>
+          </div>
+          <div class="metric-big">
+            <span>Effective speed</span>
+            <strong id="speedBoost">+184<span>%</span></strong>
+            <div class="metric-bar lime"><span id="speedBoostBar"></span></div>
+          </div>
+          <div class="metric-compare">
+            <div><span>Without</span><b id="withoutData">484 MB</b><small>today</small></div>
+            <span class="compare-arrow">→</span>
+            <div><span>With Hyperlane</span><b id="withData">184 MB</b><small>today</small></div>
+          </div>
+          <button class="test-button" id="speedTestBtn"><svg><use href="#i-play"/></svg> Run speed test</button>
+        </div>
+      </section>
+
+      <div class="dashboard-grid lower-grid">
+        <section class="panel apps-panel" id="apps">
+          <div class="panel-head">
+            <div><p class="eyebrow">Access control</p><h2>Apps on this SIM</h2></div>
+            <div class="apps-actions">
+              <span class="apps-count" id="appsCount">8 of 8 allowed</span>
+              <button class="text-button danger" id="sealAllBtn">Seal all</button>
+            </div>
+          </div>
+          <div class="apps-table-head"><span>App</span><span>Today</span><span>Now</span><span>Access</span></div>
+          <div class="app-list" id="appList"></div>
+        </section>
+
+        <section class="panel ledger-panel" id="ledger">
+          <div class="panel-head">
+            <div><p class="eyebrow">Meter ledger</p><h2>Every byte accounted for.</h2></div>
+            <span class="sync-chip" id="syncChip"><span class="pulse-dot"></span> Synced 2s ago</span>
+          </div>
+          <div class="ledger-summary">
+            <div><span>Session total</span><strong id="ledgerTotal">0.00 MB</strong></div>
+            <div><span>Blocked attempts</span><strong id="blockedAttempts">0</strong></div>
+            <div><span>Meter drift</span><strong>0.00 MB</strong></div>
+          </div>
+          <div class="ledger-events" id="ledgerEvents"></div>
+          <div class="ledger-foot"><span><span class="pulse-dot"></span> Counter bridge</span><span>simulated · interval 1.1s</span></div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <div>
+          <p><strong>Meter NG</strong> — browser prototype for field-test planning.</p>
+          <p>Browser pages cannot enforce OS-level SIM or per-app data rules. A native Android/iOS service is required for real control.</p>
+        </div>
+        <button class="text-button" data-modal="notes">Read the build notes <svg><use href="#i-arrow-up"/></svg></button>
+      </footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="is-active" data-scroll="overview"><svg><use href="#i-gauge"/></svg><span>Flow</span></button>
+    <button data-scroll="apps"><svg><use href="#i-grid"/></svg><span>Apps</span></button>
+    <button data-scroll="focusPanel"><svg><use href="#i-lock"/></svg><span>Focus</span></button>
+    <button data-scroll="hyperlane"><svg><use href="#i-bolt"/></svg><span>Boost</span></button>
+    <button data-scroll="ledger"><svg><use href="#i-ledger"/></svg><span>Ledger</span></button>
+  </nav>
+
+  <div class="focus-overlay" id="focusOverlay" role="dialog" aria-modal="true" aria-label="Focus lane" hidden>
+    <div class="focus-chrome">
+      <div class="focus-chrome-brand"><span class="brand-mark tiny"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 23.5a10.5 10.5 0 1 1 21 0"/><path d="M16 23.5 22.5 16"/><circle cx="16" cy="23.5" r="2.2"/></svg></span><span>METER <b>FOCUS LANE</b></span></div>
+      <div class="focus-chrome-status"><span class="pulse-dot"></span><strong id="focusChromeApp">YouTube</strong><span>is the only app using data</span><b id="focusRate">0 KB/s</b></div>
+      <button class="exit-app-button" id="exitAppBtn"><svg><use href="#i-power"/></svg><span>Exit app &amp; seal</span></button>
+    </div>
+    <div class="focus-stage">
+      <aside class="focus-rail">
+        <p class="eyebrow">Live lane</p>
+        <div class="focus-identity">
+          <span class="app-icon huge" id="focusAppIcon"></span>
+          <div><h2 id="focusAppName">YouTube</h2><p id="focusAppCategory">Video</p></div>
+        </div>
+        <div class="focus-live-stats">
+          <div><span>Current rate</span><strong id="focusRateStat">0 KB/s</strong></div>
+          <div><span>This session</span><strong id="focusSessionData">0.00 MB</strong></div>
+          <div><span>Apps sealed</span><strong id="focusSealedCount">7</strong></div>
+        </div>
+        <div class="focus-sealed-list" id="focusSealedList"></div>
+        <p class="focus-explain"><svg><use href="#i-shield"/></svg> If you leave this app, its lane closes and all data stops.</p>
+      </aside>
+      <div class="app-surface" id="appSurface"></div>
+    </div>
+    <div class="focus-bottom"><span><kbd>ESC</kbd> or switch tabs to leave the app</span><span>Background apps are being denied</span></div>
+  </div>
+
+  <div class="sealed-overlay" id="sealedOverlay" role="dialog" aria-modal="true" aria-label="Data sealed" hidden>
+    <div class="sealed-card">
+      <span class="sealed-icon"><svg><use href="#i-lock"/></svg></span>
+      <p class="eyebrow">Lane closed</p>
+      <h2>Data sealed.</h2>
+      <p>You left <strong id="sealedAppName">YouTube</strong>. Its data access closed with it — every app is now blocked.</p>
+      <div class="sealed-stats">
+        <div><span>Data flow</span><strong>0 KB/s</strong></div>
+        <div><span>Apps allowed</span><strong>0 of 8</strong></div>
+        <div><span>Background attempts</span><strong id="sealedBlocked">12</strong></div>
+      </div>
+      <div class="sealed-actions">
+        <button class="primary-button" id="restoreFlowBtn">Restore normal flow</button>
+        <button class="secondary-button" id="reenterBtn">Re-enter focus lane</button>
+      </div>
+      <small>In the native build, leaving any app immediately closes its network lane.</small>
+    </div>
+  </div>
+
+  <div class="modal-root" id="modalRoot" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
+  </div>
+
+  <div class="toast-root" id="toastRoot" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

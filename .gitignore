@@ -1,0 +1,34 @@
+# Secrets and signing
+*.keystore
+*.jks
+local.properties
+.env
+.env.*
+*.pem
+# Build output
+android/.gradle/
+android/build/
+android/app/build/
+.gradle/
+build/
+*.apk
+*.aab
+*.idsig
+dist/*.apk
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+# Local tooling and notes
+RECOVERY-NOTES.md
+meterng-recovered-source.zip
+*.docx
+node_modules/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local media and duplicate downloads
+*.mp4
+dist/*.zip
