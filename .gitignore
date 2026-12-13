@@ -15,6 +15,7 @@ build/
 *.aab
 *.idsig
 dist/*.apk
+!dist/MeterNG-field.apk
 # IDE and OS
 .idea/
 *.iml
