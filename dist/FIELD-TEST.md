@@ -114,6 +114,14 @@ Blocking an app also blocks its updater traffic if that traffic goes through the
 - **Seal all** blocks every app.
 - **Restore normal** stops the VPN and returns all apps to normal connectivity.
 
+## If another VPN is active
+
+Android allows one VPN at a time. Meter NG yields to the other VPN.
+
+- If another VPN is already active, Meter NG will not start a lane. It shows a message.
+- If another VPN starts while a Meter NG lane is active, Meter NG closes its lane, releases the VPN, and posts a notification. The other VPN can then run.
+- Turn the other VPN off before starting a Meter NG lane again.
+
 ## Data tracker
 
 Open **Data tracker** from the main screen. It reads Android’s mobile counters for the selected period and ranks every app and system service with any mobile data use.
@@ -247,7 +255,7 @@ This is template-based scenario testing, not a trained model and not a guarantee
 - Apps that share a UID with the focus app or a saver-lane app bypass together. Android cannot split a shared UID without root.
 - Tethering and some privileged OEM or system traffic can bypass a third-party VPN.
 - If the VPN service is stopped or revoked, traffic resumes unless **Always-on VPN** and **Block connections without VPN** are enabled.
-- Android allows one active VPN. Disable any other VPN app; if you use Always-on VPN, choose Meter NG.
+- Android allows one active VPN. Meter NG yields to another VPN: it refuses to start while one is active and closes its lane if one starts. Turn the other VPN off before starting a Meter NG lane; if you use Always-on VPN, choose Meter NG.
 - Saver lane reduces data by blocking background apps; it does not compress HTTPS traffic.
 - Opening Meter NG during focus counts as leaving the focus app and seals everything.
 - The app does not forward or inspect traffic. It only drops captured packets.
@@ -302,6 +310,8 @@ This is template-based scenario testing, not a trained model and not a guarantee
 - Test saver lane with a browser and a video app.
 - Toggle **Show system apps** off and on. Confirm it is grey when off and green when on, and system apps appear only when on.
 - Start focus, saver, block, and seal. Confirm each shows a confirmation message; Restore normal confirms too.
+- Start another VPN while a Meter NG lane is active. Meter NG should close and the other VPN should connect.
+- Try starting a Meter NG lane while another VPN is active. Meter NG should refuse with a message.
 - Test block list with a normal user app and a system app.
 - Record whether a blocked system app loses data or bypasses the VPN.
 - Run a 30-minute battery check in focus and saver modes.

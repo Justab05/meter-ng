@@ -13,12 +13,17 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import android.os.SystemClock;
 
 import java.io.FileInputStream;
@@ -58,10 +63,14 @@ public final class MeterVpnService extends VpnService {
 
     private static final String CHANNEL_ID = "meter_vpn";
     private static final int NOTIFICATION_ID = 4102;
+    private static final int OTHER_VPN_NOTIFICATION_ID = 4103;
     private static final long FOCUS_GRACE_MS = 6500L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ParcelFileDescriptor tunnel;
+    private ConnectivityManager.NetworkCallback vpnWatcher;
+    private Network ourVpnNetwork;
+    private boolean conflictStopped;
     private Thread readerThread;
     private volatile boolean readerRunning;
     private boolean monitorScheduled;
@@ -129,6 +138,14 @@ public final class MeterVpnService extends VpnService {
         String action = intent.getAction();
         if (ACTION_STOP.equals(action)) {
             stopVpn("Stopped from Meter NG");
+            return START_NOT_STICKY;
+        }
+
+        if (VpnConflict.hasOtherVpn(this)) {
+            postNotice("Meter NG did not start",
+                    "Another VPN is active. Turn it off, then start the Meter NG lane again.");
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
             return START_NOT_STICKY;
         }
 
@@ -237,6 +254,17 @@ public final class MeterVpnService extends VpnService {
         readerThread.start();
         saveState(null, true);
         updateNotificationForMode();
+        startVpnWatcher();
+        handler.postDelayed(() -> {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (manager == null) return;
+            Network active = manager.getActiveNetwork();
+            if (active == null) return;
+            NetworkCapabilities caps = manager.getNetworkCapabilities(active);
+            if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                ourVpnNetwork = active;
+            }
+        }, 1500L);
     }
 
     private void drainTunnel() {
@@ -330,7 +358,10 @@ public final class MeterVpnService extends VpnService {
     private void stopVpn(String event) {
         handler.removeCallbacks(focusMonitor);
         monitorScheduled = false;
+        stopVpnWatcher();
         stopTunnelOnly();
+        ourVpnNetwork = null;
+        conflictStopped = false;
         mode = MODE_IDLE;
         focusPackage = null;
         blockedPackages.clear();
@@ -358,12 +389,15 @@ public final class MeterVpnService extends VpnService {
 
     @Override
     public void onRevoke() {
-        stopVpn("VPN permission revoked");
+        postNotice("Meter NG lane closed",
+                "The VPN permission was revoked or another VPN took over. Meter NG stopped so the other VPN can run.");
+        stopVpn("VPN permission revoked or another VPN took over.");
         super.onRevoke();
     }
 
     @Override
     public void onDestroy() {
+        stopVpnWatcher();
         stopTunnelOnly();
         handler.removeCallbacks(focusMonitor);
         saveState("Service stopped", false);
@@ -373,6 +407,83 @@ public final class MeterVpnService extends VpnService {
             // Receiver was not registered.
         }
         super.onDestroy();
+    }
+
+    private void startVpnWatcher() {
+        if (vpnWatcher != null) return;
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (manager == null) return;
+        vpnWatcher = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                        && isOtherVpn(network, caps)) {
+                    handler.post(MeterVpnService.this::notifyOtherVpnAndStop);
+                }
+            }
+
+            @Override
+            public void onAvailable(Network network) {
+                ConnectivityManager current =
+                        (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                if (current == null) return;
+                NetworkCapabilities caps = current.getNetworkCapabilities(network);
+                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                        && isOtherVpn(network, caps)) {
+                    handler.post(MeterVpnService.this::notifyOtherVpnAndStop);
+                }
+            }
+        };
+        NetworkRequest request = new NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+                .build();
+        try {
+            manager.registerNetworkCallback(request, vpnWatcher);
+        } catch (Exception error) {
+            vpnWatcher = null;
+        }
+    }
+
+    private boolean isOtherVpn(Network network, NetworkCapabilities caps) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            int owner = caps.getOwnerUid();
+            if (owner != -1) return owner != Process.myUid();
+        }
+        return ourVpnNetwork != null && !ourVpnNetwork.equals(network);
+    }
+
+    private void stopVpnWatcher() {
+        if (vpnWatcher == null) return;
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (manager != null) {
+            try {
+                manager.unregisterNetworkCallback(vpnWatcher);
+            } catch (Exception ignored) {
+                // Already unregistered.
+            }
+        }
+        vpnWatcher = null;
+    }
+
+    private void notifyOtherVpnAndStop() {
+        if (conflictStopped) return;
+        conflictStopped = true;
+        postNotice("Meter NG lane closed",
+                "Another VPN is active, so Meter NG stopped to let it run.");
+        stopVpn("Another VPN is active. Meter NG lane closed.");
+    }
+
+    private void postNotice(String title, String text) {
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        Notification notice = new Notification.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_warning)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .build();
+        manager.notify(OTHER_VPN_NOTIFICATION_ID, notice);
     }
 
     private SharedPreferences prefs() {

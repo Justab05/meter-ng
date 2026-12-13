@@ -633,6 +633,10 @@ public final class MainActivity extends Activity {
     }
 
     private void startLane(String action, String packageName, String[] packages, boolean launchFocus) {
+        if (VpnConflict.hasOtherVpn(this)) {
+            toast("Another VPN is active. Turn it off before starting a Meter NG lane.");
+            return;
+        }
         Intent prepare = VpnService.prepare(this);
         if (prepare != null) {
             pendingAction = action;

@@ -33,6 +33,7 @@ Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store,
 - Focus and saver capture every other app over IPv4 and IPv6 and discard its packets. Meter NG itself is captured too.
 - Starting a lane shows a confirmation; Restore normal confirms when data is restored.
 - **VPN lockdown settings** opens system VPN settings so you can enable Always-on VPN and Block connections without VPN.
+- If another VPN is already active, Meter NG will not start a lane. If another VPN starts while a lane is active, Meter NG closes its lane and posts a notification so the other VPN can run.
 
 ### Setup help
 
@@ -217,7 +218,7 @@ Meter NG is evidence, not a bill.
 - Some phone makers restrict SMS reads to the default messaging app, or restrict `NetworkStatsManager`.
 - Per-app numbers can differ from the carrier bill because of shared UIDs, rounding, background overhead, and delayed reporting.
 - Android's per-app network buckets are too coarse for reliable hourly windows or a foreground/background split, so Meter NG does not present them.
-- Only one VPN can be active. Disable other VPN apps; if you use Always-on VPN, choose Meter NG.
+- Only one VPN can be active. Meter NG yields to another VPN: it refuses to start while one is active and closes its lane if one starts. Turn the other VPN off before starting a Meter NG lane; if you use Always-on VPN, choose Meter NG.
 - Blocking an app also blocks its updater traffic if it goes through the VPN. There is no separate update guard. Privileged OEM OTA updates can still bypass a third-party VPN.
 - Apps that share a UID with the focus app or a saver-lane app bypass together.
 - Tethering and some privileged OEM or system traffic can bypass a third-party VPN.
@@ -231,7 +232,7 @@ See `dist/FIELD-TEST.md` for the install checklist, control modes, data-tracker 
 
 ## Version history
 
-- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, and an in-app contact card.
+- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, and yielding to another VPN.
 
 ## Safety
 
