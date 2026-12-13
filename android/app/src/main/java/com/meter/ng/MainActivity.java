@@ -110,6 +110,7 @@ public final class MainActivity extends Activity {
     private TextView eventValue;
     private TextView emptyText;
     private TextView appListHint;
+    private TextView contactBrandText;
 
     private Button vpnButton;
     private Button usageButton;
@@ -139,7 +140,11 @@ public final class MainActivity extends Activity {
         buildUi();
         refreshPermissions(false);
         refreshStatus();
-        showPermissionOnboardingIfNeeded();
+        if (BrandGuide.brand(this) == null) {
+            BrandGuide.showBrandPicker(this, this::showPermissionOnboardingIfNeeded);
+        } else {
+            showPermissionOnboardingIfNeeded();
+        }
         scanApps();
 
         refreshRunnable = new Runnable() {
@@ -202,14 +207,17 @@ public final class MainActivity extends Activity {
         titleParams.topMargin = dp(18);
         header.addView(title, titleParams);
 
-        TextView subtitle = text(
-                "Scans this device, then blocks data per app.",
-                MUTED, 12, SANS, false
-        );
+        LinearLayout subtitleRow = new LinearLayout(this);
+        subtitleRow.setOrientation(LinearLayout.HORIZONTAL);
+        subtitleRow.setGravity(Gravity.CENTER_VERTICAL);
+        subtitleRow.addView(text("Scans this device, then blocks data per app.",
+                        MUTED, 12, SANS, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        subtitleRow.addView(text("built by JustAb", LIME, 8, MONO, true));
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         subParams.topMargin = dp(8);
-        header.addView(subtitle, subParams);
+        header.addView(subtitleRow, subParams);
 
         LinearLayout statusCard = card();
         LinearLayout statusHead = new LinearLayout(this);
@@ -427,6 +435,7 @@ public final class MainActivity extends Activity {
                 MUTED_2, 8, MONO, false
         );
         footer.addView(footerNote, topMargin(10));
+        addContactCard(footer);
         listView.addFooterView(footer, null, false);
 
         adapter = new AppAdapter();
@@ -466,7 +475,8 @@ public final class MainActivity extends Activity {
     }
 
     private void openUsageAccessSettings() {
-        PermissionHelp.showUsageAccessHelp(this);
+        BrandGuide.showGuide(this, BrandGuide.PERMISSION_USAGE,
+                () -> BrandGuide.openUsageSettings(this));
     }
 
     private void requestNotificationPermissionIfNeeded() {
@@ -828,6 +838,52 @@ public final class MainActivity extends Activity {
         return "0";
     }
 
+    private void addContactCard(LinearLayout parent) {
+        LinearLayout card = card();
+        card.addView(sectionTitle("Meet the developer"));
+        card.addView(text("Questions or setup help? Reach me directly.",
+                MUTED, 10, SANS, false), topMargin(6));
+        addContactRow(card, R.drawable.ic_gmail, "Email", ContactLinks.EMAIL,
+                v -> ContactLinks.openEmail(this));
+        addContactRow(card, R.drawable.ic_whatsapp, "WhatsApp", "Message me",
+                v -> ContactLinks.openWhatsApp(this));
+        addContactRow(card, R.drawable.ic_phone, "Call", ContactLinks.PHONE_1_LABEL,
+                v -> ContactLinks.openPhone(this, ContactLinks.PHONE_1));
+        addContactRow(card, R.drawable.ic_phone, "Call", ContactLinks.PHONE_2_LABEL,
+                v -> ContactLinks.openPhone(this, ContactLinks.PHONE_2));
+        contactBrandText = text("Phone brand: " + BrandGuide.brandLabel(this) + " · Change",
+                LIME, 9, MONO, true);
+        contactBrandText.setOnClickListener(v -> BrandGuide.showBrandPicker(this, () -> {
+            if (contactBrandText != null) {
+                contactBrandText.setText("Phone brand: " + BrandGuide.brandLabel(this) + " · Change");
+            }
+        }));
+        card.addView(contactBrandText, topMargin(8));
+        parent.addView(card);
+    }
+
+    private void addContactRow(LinearLayout parent, int iconRes, String label, String value,
+                               View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(7), 0, dp(7));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setContentDescription(label);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(10), 0, 0, 0);
+        texts.addView(text(label, MUTED_2, 8, MONO, true));
+        texts.addView(text(value, INK, 10, SANS, false));
+        row.addView(texts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        row.setOnClickListener(click);
+        row.setClickable(true);
+        parent.addView(row);
+    }
+
     private void copyDiagnostics() {
         String text = "Meter NG field build\n"
                 + "Device: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
@@ -1036,6 +1092,7 @@ public final class MainActivity extends Activity {
                 pendingPackages = null;
                 pendingLaunchFocus = false;
                 toast("VPN permission is required for per-app data control.");
+                BrandGuide.showGuide(this, BrandGuide.PERMISSION_VPN, this::requestVpnPermission);
             }
         }
     }
@@ -1043,6 +1100,20 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_SMS) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (!granted) {
+                BrandGuide.showGuide(this, BrandGuide.PERMISSION_SMS, this::requestSmsPermission);
+            }
+        } else if (requestCode == REQ_NOTIFICATIONS) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (!granted) {
+                BrandGuide.showGuide(this, BrandGuide.PERMISSION_NOTIFICATIONS,
+                        this::requestNotificationPermission);
+            }
+        }
         refreshPermissions(false);
     }
 

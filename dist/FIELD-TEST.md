@@ -35,6 +35,7 @@ Or copy the APK to the device and allow installs from the file manager.
 
 ## First run
 
+0. Choose your phone brand when Meter NG asks. This picks the right permission fix.
 1. Tap **Grant VPN permission** and accept the Android VPN prompt.
 2. Tap **Grant usage access** and enable Meter NG under **Settings → Special app access → Usage access**.
 3. Tap **Grant SMS access** and allow Meter NG to read messages.
@@ -42,6 +43,8 @@ Or copy the APK to the device and allow installs from the file manager.
 5. Tap **Rescan**.
 
 Meter NG shows a setup dialog on first launch. It lists each permission, explains why it is needed, and gives you a Grant button. You can reopen it with **Review all permissions**.
+
+If a permission is blocked, Meter NG shows short steps for your chosen phone brand and an **Open app info** button. After 3 failed tries it offers a WhatsApp support link.
 
 Usage access is required for automatic foreground detection and per-app mobile counters. SMS access is optional but needed for data-purchase evidence. The VPN itself can still block apps without SMS access.
 
@@ -268,6 +271,8 @@ This is template-based scenario testing, not a trained model and not a guarantee
 - Check that system apps and the hotspot/tethering row appear.
 - Check SMS evidence against recent carrier messages.
 - On a Tecno/HiOS Android 13+ phone, use the in-app “Grant usage access” guide, enable “Allow restricted settings”, then turn on Usage access. Confirm the tracker reads counters.
+- Choose your phone brand on first launch and confirm the permission guide matches it.
+- Trigger a blocked permission 3 times and confirm the WhatsApp button appears.
 - Confirm the Tecno “Risks May Exist” screen can be allowed or ignored.
 - Confirm HiOS battery/auto-start settings keep the VPN running after the screen is off.
 - Open **Today** and confirm the window starts at 00:00 Lagos, not around 11pm or 1am (compare against when the first app use of the day appears).
@@ -301,6 +306,14 @@ This is template-based scenario testing, not a trained model and not a guarantee
 - Record whether a blocked system app loses data or bypasses the VPN.
 - Run a 30-minute battery check in focus and saver modes.
 - Use **Copy diagnostics** after each run.
+
+## Support
+
+- Email: miraclemosesabraham1@gmail.com
+- WhatsApp: https://wa.me/2349018484149?text=Hello%2C%20i%20got%20your%20contact%20from%20meter%20ng
+- Call: 0708 552 3261, 0704 052 3079
+
+Meter NG is built by JustAb.
 
 ## Rebuild
 

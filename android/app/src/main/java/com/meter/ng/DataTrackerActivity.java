@@ -187,7 +187,8 @@ public final class DataTrackerActivity extends Activity {
         statusText = text("Reading Android counters…", MUTED, 9, MONO, false);
         summaryCard.addView(statusText, topMargin(8));
         usageButton = button("Grant usage access", true);
-        usageButton.setOnClickListener(v -> PermissionHelp.showUsageAccessHelp(this));
+        usageButton.setOnClickListener(v -> BrandGuide.showGuide(this, BrandGuide.PERMISSION_USAGE,
+                () -> BrandGuide.openUsageSettings(this)));
         summaryCard.addView(usageButton, topMargin(9));
         header.addView(summaryCard);
 
@@ -356,6 +357,7 @@ public final class DataTrackerActivity extends Activity {
         assistantCard.addView(text("Local assistant. It uses this report and Android counters. It cannot see your carrier bill.",
                 MUTED_2, 8, MONO, false), topMargin(8));
         footer.addView(assistantCard);
+        footer.addView(contactCard());
 
         listView.addFooterView(footer, null, false);
         adapter = new DataAdapter();
@@ -1032,6 +1034,49 @@ public final class DataTrackerActivity extends Activity {
         SimpleDateFormat format = new SimpleDateFormat("d MMMM yyyy", Locale.UK);
         format.setTimeZone(UsageWindow.LAGOS);
         return format.format(new Date(millis));
+    }
+
+    private LinearLayout contactCard() {
+        LinearLayout card = card();
+        card.addView(sectionTitle("Meet the developer"));
+        card.addView(text("Questions or setup help? Reach me directly.",
+                MUTED, 10, SANS, false), topMargin(6));
+        addContactRow(card, R.drawable.ic_gmail, "Email", ContactLinks.EMAIL,
+                v -> ContactLinks.openEmail(this));
+        addContactRow(card, R.drawable.ic_whatsapp, "WhatsApp", "Message me",
+                v -> ContactLinks.openWhatsApp(this));
+        addContactRow(card, R.drawable.ic_phone, "Call", ContactLinks.PHONE_1_LABEL,
+                v -> ContactLinks.openPhone(this, ContactLinks.PHONE_1));
+        addContactRow(card, R.drawable.ic_phone, "Call", ContactLinks.PHONE_2_LABEL,
+                v -> ContactLinks.openPhone(this, ContactLinks.PHONE_2));
+        final TextView brandLine = text("Phone brand: " + BrandGuide.brandLabel(this) + " · Change",
+                LIME, 9, MONO, true);
+        brandLine.setOnClickListener(v -> BrandGuide.showBrandPicker(this, () ->
+                brandLine.setText("Phone brand: " + BrandGuide.brandLabel(this) + " · Change")));
+        card.addView(brandLine, topMargin(8));
+        return card;
+    }
+
+    private void addContactRow(LinearLayout parent, int iconRes, String label, String value,
+                               View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(7), 0, dp(7));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setContentDescription(label);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(10), 0, 0, 0);
+        texts.addView(text(label, MUTED_2, 8, MONO, true));
+        texts.addView(text(value, INK, 10, SANS, false));
+        row.addView(texts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        row.setOnClickListener(click);
+        row.setClickable(true);
+        parent.addView(row);
     }
 
     private void toast(String message) {

@@ -34,6 +34,12 @@ Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store,
 - Starting a lane shows a confirmation; Restore normal confirms when data is restored.
 - **VPN lockdown settings** opens system VPN settings so you can enable Always-on VPN and Block connections without VPN.
 
+### Setup help
+
+- On first launch, choose your phone brand. Meter NG uses it to show the right fix if your phone blocks a permission.
+- If a permission is blocked, the app shows short brand-specific steps and opens the right settings.
+- After 3 failed tries, it offers a WhatsApp support link.
+
 ### Data tracker
 
 - Windows: Today, Yesterday, 7 days, 30 days, 90 days, and Custom (start and end date pickers).
@@ -102,6 +108,7 @@ Download the APK and its SHA-256 from the Releases page, then verify it.
    - SMS access (optional, needed for purchase and balance evidence)
    - Notifications (Android 13+)
 3. Tap Rescan.
+4. Choose your phone brand when asked. Meter NG uses it to show the right fix if a permission is blocked.
 
 On Android 13+ (including Tecno/HiOS), if Usage access is greyed out with “Controlled by Restricted Setting”, open App info, tap the three-dot menu, and choose “Allow restricted settings”. Then enable Usage access. The app’s “Grant usage access” button shows these steps and opens App info. On Tecno/HiOS, also allow or ignore the “Risks May Exist” scan, and set Meter NG to Unrestricted battery with Auto-start on.
 
@@ -172,6 +179,7 @@ Main Android classes:
 - **SMS**: `SmsReader`, `SmsDataEvent`, `SmsClassifier`
 - **Assistant**: `DataAssistant`, `AssistantRouter`, `AssistantIntent`, `AssistantContext`, `PurchaseInvestigator`, `PurchaseReportWriter`
 - **Time**: `UsageWindow`
+- **Help**: `BrandGuide`, `ContactLinks`
 
 ## Permissions and why
 
@@ -223,11 +231,19 @@ See `dist/FIELD-TEST.md` for the install checklist, control modes, data-tracker 
 
 ## Version history
 
-- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6.
+- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, and an in-app contact card.
 
 ## Safety
 
 Use Meter NG on your own device and SIM. Blocking apps can affect messaging, updates, or other services. The app does not use root and does not modify system partitions.
+
+## Meet the developer
+
+- Email: [miraclemosesabraham1@gmail.com](mailto:miraclemosesabraham1@gmail.com)
+- WhatsApp: [Message me](https://wa.me/2349018484149?text=Hello%2C%20i%20got%20your%20contact%20from%20meter%20ng)
+- Call: 0708 552 3261, 0704 052 3079
+
+Meter NG is built by JustAb.
 
 ## License
 
