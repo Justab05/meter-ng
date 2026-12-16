@@ -54,6 +54,7 @@ public final class MeterVpnService extends VpnService {
     public static final String KEY_EVENT = "last_event";
     public static final String KEY_EVENT_TIME = "last_event_time";
     public static final String KEY_SEALED_FROM = "sealed_from";
+    public static final String KEY_BLOCK_WIFI = "block_wifi";
 
     public static final String MODE_IDLE = "idle";
     public static final String MODE_FOCUS = "focus";
@@ -69,6 +70,7 @@ public final class MeterVpnService extends VpnService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ParcelFileDescriptor tunnel;
     private ConnectivityManager.NetworkCallback vpnWatcher;
+    private ConnectivityManager.NetworkCallback networkWatcher;
     private Network ourVpnNetwork;
     private boolean conflictStopped;
     private Thread readerThread;
@@ -119,6 +121,7 @@ public final class MeterVpnService extends VpnService {
     public void onCreate() {
         super.onCreate();
         createChannel();
+        startNetworkWatcher();
         IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(screenReceiver, filter, Context.RECEIVER_EXPORTED);
@@ -144,6 +147,14 @@ public final class MeterVpnService extends VpnService {
         if (VpnConflict.hasOtherVpn(this)) {
             postNotice("Meter NG did not start",
                     "Another VPN is active. Turn it off, then start the Meter NG lane again.");
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        if (!blockOnWifi() && ConnectionInfo.isWifi(this)) {
+            postNotice("Meter NG did not start",
+                    "Wi-Fi is active and Block on Wi-Fi is off. Turn it on to use a lane on Wi-Fi.");
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
             return START_NOT_STICKY;
@@ -398,6 +409,7 @@ public final class MeterVpnService extends VpnService {
     @Override
     public void onDestroy() {
         stopVpnWatcher();
+        stopNetworkWatcher();
         stopTunnelOnly();
         handler.removeCallbacks(focusMonitor);
         saveState("Service stopped", false);
@@ -484,6 +496,62 @@ public final class MeterVpnService extends VpnService {
                 .setAutoCancel(true)
                 .build();
         manager.notify(OTHER_VPN_NOTIFICATION_ID, notice);
+    }
+
+    private boolean blockOnWifi() {
+        return prefs().getBoolean(KEY_BLOCK_WIFI, true);
+    }
+
+    private void startNetworkWatcher() {
+        if (networkWatcher != null) return;
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (manager == null) return;
+        networkWatcher = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                checkWifiPolicy();
+            }
+
+            @Override
+            public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                checkWifiPolicy();
+            }
+
+            @Override
+            public void onLost(Network network) {
+                checkWifiPolicy();
+            }
+        };
+        try {
+            manager.registerDefaultNetworkCallback(networkWatcher);
+        } catch (Exception error) {
+            networkWatcher = null;
+        }
+    }
+
+    private void checkWifiPolicy() {
+        if (MODE_IDLE.equals(mode)) return;
+        if (blockOnWifi()) return;
+        if (!ConnectionInfo.isWifi(this)) return;
+        handler.post(() -> {
+            if (MODE_IDLE.equals(mode)) return;
+            postNotice("Meter NG paused",
+                    "Wi-Fi is active and Block on Wi-Fi is off. Meter NG stopped its lane.");
+            stopVpn("Wi-Fi active. Block on Wi-Fi is off.");
+        });
+    }
+
+    private void stopNetworkWatcher() {
+        if (networkWatcher == null) return;
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (manager != null) {
+            try {
+                manager.unregisterNetworkCallback(networkWatcher);
+            } catch (Exception ignored) {
+                // Already unregistered.
+            }
+        }
+        networkWatcher = null;
     }
 
     private SharedPreferences prefs() {

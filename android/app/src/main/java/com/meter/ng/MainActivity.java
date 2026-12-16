@@ -111,6 +111,7 @@ public final class MainActivity extends Activity {
     private TextView emptyText;
     private TextView appListHint;
     private TextView contactBrandText;
+    private TextView connectionValue;
 
     private Button vpnButton;
     private Button usageButton;
@@ -127,6 +128,7 @@ public final class MainActivity extends Activity {
     private Spinner modeSpinner;
     private EditText searchInput;
     private Switch systemSwitch;
+    private Switch blockWifiSwitch;
     private ProgressBar progressBar;
 
     @Override
@@ -325,6 +327,33 @@ public final class MainActivity extends Activity {
         controlCard.addView(laneActions, topMargin(8));
         sealAllButton.setOnClickListener(v -> startLane(MeterVpnService.ACTION_SEAL_ALL, null, null, false));
         restoreButton.setOnClickListener(v -> stopLane());
+        blockWifiSwitch = new Switch(this);
+        blockWifiSwitch.setText("Block on Wi-Fi too");
+        blockWifiSwitch.setTextSize(10);
+        blockWifiSwitch.setTypeface(Typeface.MONOSPACE);
+        ColorStateList wifiText = new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, new int[]{}},
+                new int[]{INK, MUTED});
+        ColorStateList wifiThumb = new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, new int[]{}},
+                new int[]{LIME, MUTED_2});
+        ColorStateList wifiTrack = new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, new int[]{}},
+                new int[]{0x55C6FF4A, 0x33243026});
+        blockWifiSwitch.setTextColor(wifiText);
+        blockWifiSwitch.setThumbTintList(wifiThumb);
+        blockWifiSwitch.setTrackTintList(wifiTrack);
+        blockWifiSwitch.setChecked(prefs.getBoolean(MeterVpnService.KEY_BLOCK_WIFI, true));
+        blockWifiSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            prefs.edit().putBoolean(MeterVpnService.KEY_BLOCK_WIFI, isChecked).apply();
+            if (!isChecked && ConnectionInfo.isWifi(this)
+                    && prefs.getBoolean(MeterVpnService.KEY_ACTIVE, false)) {
+                stopLane("Wi-Fi blocking is off. Meter NG lane stopped on Wi-Fi.");
+            }
+        });
+        controlCard.addView(blockWifiSwitch, topMargin(8));
+        controlCard.addView(text("Focus and saver apply to both Wi-Fi and mobile data. Turn this off to pause the lane on Wi-Fi.",
+                MUTED_2, 8, MONO, false), topMargin(6));
         Button lockdownButton = button("VPN lockdown settings", false);
         lockdownButton.setOnClickListener(v -> openVpnSettings());
         controlCard.addView(lockdownButton, topMargin(8));
@@ -338,6 +367,7 @@ public final class MainActivity extends Activity {
         statsCard.addView(sectionTitle("Live device state"));
         appsValue = statRow(statsCard, "Apps scanned");
         dataValue = statRow(statsCard, "Mobile data today");
+        connectionValue = statRow(statsCard, "Connection");
         blockedValue = statRow(statsCard, "Blocked now");
         foregroundValue = statRow(statsCard, "Foreground app");
         eventValue = statRow(statsCard, "Last event");
@@ -633,6 +663,10 @@ public final class MainActivity extends Activity {
     }
 
     private void startLane(String action, String packageName, String[] packages, boolean launchFocus) {
+        if (!prefs.getBoolean(MeterVpnService.KEY_BLOCK_WIFI, true) && ConnectionInfo.isWifi(this)) {
+            toast("Block on Wi-Fi is off. Turn it on to use a lane on Wi-Fi.");
+            return;
+        }
         if (VpnConflict.hasOtherVpn(this)) {
             toast("Another VPN is active. Turn it off before starting a Meter NG lane.");
             return;
@@ -692,10 +726,14 @@ public final class MainActivity extends Activity {
     }
 
     private void stopLane() {
+        stopLane("Normal data restored. All apps can use data again.");
+    }
+
+    private void stopLane(String message) {
         Intent intent = new Intent(this, MeterVpnService.class).setAction(MeterVpnService.ACTION_STOP);
         startService(intent);
-        statusDetail.setText("Normal data restored.");
-        toast("Normal data restored. All apps can use data again.");
+        statusDetail.setText(message);
+        toast(message);
     }
 
     private void scanApps() {
@@ -827,6 +865,7 @@ public final class MainActivity extends Activity {
         dataValue.setText(usageAccess
                 ? (hasMobileCounter ? UsageReader.formatBytes(mobileTotal) : "No counters")
                 : "Grant usage access");
+        if (connectionValue != null) connectionValue.setText(ConnectionInfo.label(this));
         blockedValue.setText(blockedNow(active, mode, blocked.size(), allowed.size()));
         foregroundValue.setText(foreground == null || foreground.isEmpty()
                 ? "—" : labelFor(foreground) + " · " + foreground);

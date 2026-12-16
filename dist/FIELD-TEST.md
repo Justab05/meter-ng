@@ -122,6 +122,17 @@ Android allows one VPN at a time. Meter NG yields to the other VPN.
 - If another VPN starts while a Meter NG lane is active, Meter NG closes its lane, releases the VPN, and posts a notification. The other VPN can then run.
 - Turn the other VPN off before starting a Meter NG lane again.
 
+## Wi-Fi and mobile data
+
+Meter NG detects the current connection and shows it in **Live device state** and in the Data tracker (**Connection now**).
+
+- Focus, saver, and block apply on both Wi-Fi and mobile data.
+- **Block on Wi-Fi too** is on by default. Turn it off to pause the lane when Wi-Fi is active.
+- If Wi-Fi is active and the toggle is off, starting a lane is refused and an active lane stops with a notification.
+- The per-app tracker numbers are mobile data. Wi-Fi blocking is handled by the VPN.
+
+PC: the APK is Android-only. See `PC-SUPPORT.md`.
+
 ## Data tracker
 
 Open **Data tracker** from the main screen. It reads Android’s mobile counters for the selected period and ranks every app and system service with any mobile data use.
@@ -312,6 +323,9 @@ This is template-based scenario testing, not a trained model and not a guarantee
 - Start focus, saver, block, and seal. Confirm each shows a confirmation message; Restore normal confirms too.
 - Start another VPN while a Meter NG lane is active. Meter NG should close and the other VPN should connect.
 - Try starting a Meter NG lane while another VPN is active. Meter NG should refuse with a message.
+- On Wi-Fi, start a lane and confirm blocked apps lose data.
+- Turn off Block on Wi-Fi, connect Wi-Fi, and confirm the lane pauses.
+- Switch between Wi-Fi and mobile and confirm the Connection row updates.
 - Test block list with a normal user app and a system app.
 - Record whether a blocked system app loses data or bypasses the VPN.
 - Run a 30-minute battery check in focus and saver modes.

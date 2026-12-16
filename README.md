@@ -21,6 +21,7 @@ Screenshots show the app on the tester's device. Usage numbers are from that dev
 
 - **Android app** (`com.meter.ng`): the main project. It reads Android's own mobile counters, parses carrier SMS, and can block apps through a local VPN.
 - **Web prototype**: an early, incomplete browser demo with simulated data. Some stylesheets are missing, so it may not render fully. The Android app does not depend on it.
+- **PC app**: not included yet. The Android APK does not run on Windows, macOS, or Linux. See [PC-SUPPORT.md](PC-SUPPORT.md) for the honest plan.
 
 Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store, and signed with a throwaway key. Uninstall any older Meter NG build signed with a different key before installing a new one.
 
@@ -36,6 +37,8 @@ Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store,
 - Starting a lane shows a confirmation; Restore normal confirms when data is restored.
 - **VPN lockdown settings** opens system VPN settings so you can enable Always-on VPN and Block connections without VPN.
 - If another VPN is already active, Meter NG will not start a lane. If another VPN starts while a lane is active, Meter NG closes its lane and posts a notification so the other VPN can run.
+- Detects the current connection (Wi-Fi, mobile data, Ethernet, or VPN) and shows it in the app.
+- **Block on Wi-Fi too** is on by default. Focus, saver, and block apply on both Wi-Fi and mobile. Turn it off to pause the lane on Wi-Fi.
 
 ### Setup help
 
@@ -46,6 +49,7 @@ Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store,
 ### Data tracker
 
 - Windows: Today, Yesterday, 7 days, 30 days, 90 days, and Custom (start and end date pickers).
+- Shows the current connection (Wi-Fi, mobile data, Ethernet, or VPN).
 - Every window is anchored to midnight in Africa/Lagos (WAT, UTC+1), not the device timezone.
 - Ranks every app and system service using mobile data, plus hotspot and unattributed traffic.
 - Compares the phone total with a carrier total you enter.
@@ -234,7 +238,7 @@ See `dist/FIELD-TEST.md` for the install checklist, control modes, data-tracker 
 
 ## Version history
 
-- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, and yielding to another VPN.
+- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, yielding to another VPN, Wi-Fi/mobile connection detection, and a Block on Wi-Fi toggle.
 
 ## Safety
 

@@ -73,6 +73,7 @@ public final class DataTrackerActivity extends Activity {
     private boolean lastSmsGranted;
 
     private TextView totalValue;
+    private TextView connectionValue;
     private TextView topValue;
     private TextView systemValue;
     private TextView hotspotValue;
@@ -179,11 +180,14 @@ public final class DataTrackerActivity extends Activity {
         LinearLayout summaryCard = card();
         summaryCard.addView(sectionTitle("Summary"));
         totalValue = statRow(summaryCard, "Mobile data in period");
+        connectionValue = statRow(summaryCard, "Connection now");
         topValue = statRow(summaryCard, "Top app");
         systemValue = statRow(summaryCard, "System apps");
         hotspotValue = statRow(summaryCard, "Hotspot / tethering");
         unattributedValue = statRow(summaryCard, "Unattributed");
         smsValue = statRow(summaryCard, "SMS evidence");
+        summaryCard.addView(text("The VPN blocks selected apps on Wi-Fi and mobile data.",
+                MUTED_2, 8, MONO, false), topMargin(4));
         statusText = text("Reading Android counters…", MUTED, 9, MONO, false);
         summaryCard.addView(statusText, topMargin(8));
         usageButton = button("Grant usage access", true);
@@ -468,6 +472,7 @@ public final class DataTrackerActivity extends Activity {
     private void updateSummary() {
         if (report == null) return;
         totalValue.setText(UsageReader.formatBytes(report.deviceTotalBytes));
+        if (connectionValue != null) connectionValue.setText(ConnectionInfo.label(this));
         DataUsageEntry top = report.topApp();
         topValue.setText(top == null ? "—" : top.label + "\n" + UsageReader.formatBytes(top.bytes));
         systemValue.setText(UsageReader.formatBytes(report.systemBytes));
@@ -915,6 +920,7 @@ public final class DataTrackerActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (connectionValue != null) connectionValue.setText(ConnectionInfo.label(this));
         if (report == null) return;
         boolean usage = UsageReader.hasUsageAccess(this);
         boolean sms = SmsReader.hasSmsPermission(this);
