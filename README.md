@@ -21,7 +21,7 @@ Screenshots show the app on the tester's device. Usage numbers are from that dev
 
 - **Android app** (`com.meter.ng`): the main project. It reads Android's own mobile counters, parses carrier SMS, and can block apps through a local VPN.
 - **Web prototype**: an early, incomplete browser demo with simulated data. Some stylesheets are missing, so it may not render fully. The Android app does not depend on it.
-- **PC app**: not included yet. The Android APK does not run on Windows, macOS, or Linux. See [PC-SUPPORT.md](PC-SUPPORT.md) for the honest plan.
+- **PC companion (beta)**: a Java desktop app for Windows, macOS, and Linux. It detects the connection, shows interface totals, lists processes, and blocks selected programs with Windows Firewall (admin). See [pc/README.md](pc/README.md) and [PC-SUPPORT.md](PC-SUPPORT.md). Download it from the PC release on the Releases page.
 - **Server example**: a small Node/SQLite backend for stable IDs, trial, premium, and referrals. See [SERVER-SETUP.md](SERVER-SETUP.md).
 
 Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store, and signed with a throwaway key. Uninstall any older Meter NG build signed with a different key before installing a new one.
@@ -271,6 +271,16 @@ Use Meter NG on your own device and SIM. Blocking apps can affect messaging, upd
 - Call: 0708 552 3261, 0704 052 3079
 
 Meter NG is built by JustAb.
+
+## PC companion (beta)
+
+The PC companion is a separate Java app, not the Android APK.
+
+- Requires Java 17 or newer.
+- Detects Wi-Fi/Ethernet, shows interface totals since boot, and lists running processes.
+- On Windows, blocks selected programs with Windows Firewall. Run it as administrator.
+- It does not show per-app byte counts on Windows yet (needs native ETW), has no SMS evidence, and does not block on macOS/Linux yet.
+- Download `MeterNgPC.zip` or `MeterNgPC.jar` from the PC release.
 
 ## Copyright and acceptable use
 

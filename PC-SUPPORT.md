@@ -21,4 +21,4 @@ It cannot do without extra privileges:
 - Read another device's traffic through a hotspot.
 - Prove carrier overbilling.
 
-Status: not built. This file is the plan, not a working PC app.
+Status: beta companion built. The `pc/` folder contains a Java Swing app that detects the connection, shows interface totals, lists processes, and blocks selected programs with Windows Firewall (admin). It does not have per-app byte counts on Windows yet, no SMS evidence, and no blocking on macOS/Linux. Download `MeterNgPC.zip` from the PC release.

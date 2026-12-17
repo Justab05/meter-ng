@@ -33,3 +33,7 @@ captures/
 # Local media and duplicate downloads
 *.mp4
 dist/*.zip
+!dist/MeterNgPC.zip
+
+# PC build output
+pc/build/
