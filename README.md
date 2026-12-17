@@ -22,6 +22,7 @@ Screenshots show the app on the tester's device. Usage numbers are from that dev
 - **Android app** (`com.meter.ng`): the main project. It reads Android's own mobile counters, parses carrier SMS, and can block apps through a local VPN.
 - **Web prototype**: an early, incomplete browser demo with simulated data. Some stylesheets are missing, so it may not render fully. The Android app does not depend on it.
 - **PC app**: not included yet. The Android APK does not run on Windows, macOS, or Linux. See [PC-SUPPORT.md](PC-SUPPORT.md) for the honest plan.
+- **Server example**: a small Node/SQLite backend for stable IDs, trial, premium, and referrals. See [SERVER-SETUP.md](SERVER-SETUP.md).
 
 Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store, and signed with a throwaway key. Uninstall any older Meter NG build signed with a different key before installing a new one.
 
@@ -51,16 +52,16 @@ Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store,
 ### Signup and referrals
 
 - On first launch, accept the terms to use the app.
-- On accept, Meter NG sends a random user ID, signup time, phone brand, and optional referral code to the developer's ntfy topic. No SMS, contacts, or personal data are sent.
+- On accept, Meter NG sends a stable user ID (derived from a hashed device identifier), signup time, phone brand, and optional referral code to the developer's ntfy topic. No SMS, contacts, or personal data are sent.
 - Each user's ID is their referral code. New users can paste a friend's code at signup. The developer counts referrals from the notifications.
-- See [SIGNUP-SETUP.md](SIGNUP-SETUP.md) for the notification topic and setup.
+- See [SIGNUP-SETUP.md](SIGNUP-SETUP.md) for the notification topic, and [SERVER-SETUP.md](SERVER-SETUP.md) for the backend that keeps the same ID across a reinstall.
 
 ### Free trial and premium
 
-- Week 1: unlimited app use.
-- Week 2: 5 hours of app use.
-- Week 3 and later: 2 hours of app use, plus a placeholder ad card.
-- When the limit is reached, the app locks and stops the VPN lane. A notification warns near the end.
+- First 7 days: unlimited app use.
+- Days 7-13: 5 hours per day.
+- Day 14 and later: 2 hours per day, plus a placeholder ad card.
+- Usage resets at Lagos midnight. When the daily limit is reached, the app locks until the next day and stops the VPN lane. A notification warns at 80% of the daily limit.
 - Premium is ₦500/month for full uninterrupted use. Payment is not built yet; the lock screen opens WhatsApp to arrange it.
 - The trial is stored on the phone. Clearing app data or reinstalling resets it. A server is needed for real enforcement.
 - Real ads need an AdMob account and SDK. The current ad card is a placeholder.
@@ -257,7 +258,7 @@ See `dist/FIELD-TEST.md` for the install checklist, control modes, data-tracker 
 
 ## Version history
 
-- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, yielding to another VPN, Wi-Fi/mobile connection detection, a Block on Wi-Fi toggle, Google-services compatibility for focus/saver, a bold WI-FI/DATA header chip, terms acceptance with a random user ID and referral code, signup notifications, and a free-trial usage meter.
+- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, yielding to another VPN, Wi-Fi/mobile connection detection, a Block on Wi-Fi toggle, Google-services compatibility for focus/saver, a bold WI-FI/DATA header chip, terms acceptance with a random user ID and referral code, signup notifications, and a free-trial usage meter, a daily trial reset, a stable reinstall ID, and a Node/SQLite server example.
 
 ## Safety
 

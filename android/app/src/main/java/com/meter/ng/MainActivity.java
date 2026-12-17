@@ -603,7 +603,7 @@ public final class MainActivity extends Activity {
         content.addView(text(
                 "Meter NG reads Android's mobile and Wi-Fi usage counters and, if you allow it, "
                         + "carrier SMS on this device to build your report. SMS and usage data stay on the phone.\n\n"
-                        + "On accept, Meter NG sends a random user ID, your signup time, phone brand, and an "
+                        + "On accept, Meter NG sends a stable user ID (derived from a hashed device identifier), your signup time, phone brand, and an "
                         + "optional referral code to the developer's notification service so the developer can "
                         + "count users and referrals. No SMS, contacts, or personal data are sent.\n\n"
                         + "Use Meter NG on your own device and SIM. Do not copy, rebrand, or republish the app. "
@@ -1242,8 +1242,8 @@ public final class MainActivity extends Activity {
         }
         new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("Free usage finished")
-                .setMessage("You have used your free Meter NG time for this week. "
-                        + "Upgrade to premium (₦500/month) to keep using the app.")
+                .setMessage("You have used your free Meter NG time for today. Meter NG unlocks again tomorrow. "
+                        + "Upgrade to premium (₦500/month) to keep using the app now.")
                 .setPositiveButton("WhatsApp to upgrade", (d, w) -> {
                     ContactLinks.openWhatsApp(this);
                     finishAffinity();

@@ -9,7 +9,7 @@ Meter NG sends a new-user notification when a user accepts the terms.
 
 Each notification contains:
 
-- Random user ID
+- Stable user ID (derived from a hashed device identifier)
 - Signup time
 - Optional referral code (the referrer's user ID)
 - Phone brand and device model

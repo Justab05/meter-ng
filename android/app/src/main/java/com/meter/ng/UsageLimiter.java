@@ -11,13 +11,14 @@ import android.os.SystemClock;
 
 /**
  * Free-tier usage meter.
- * Week 1: unlimited. Week 2: 5 hours. Week 3 and later: 2 hours plus the ad placeholder.
- * Only foreground app use is counted; the VPN running in the background is not counted.
+ * First 7 days: unlimited. Days 7-13: 5 hours per day. Day 14 and later: 2 hours per day plus
+ * the ad placeholder. Usage resets at Lagos midnight; when the daily limit is reached the app
+ * stays locked until the next day. Only foreground app use is counted.
  */
 public final class UsageLimiter {
     private static final String PREFS = "meter_usage";
     private static final String KEY_INSTALL = "install_time";
-    private static final String KEY_WEEK = "week_index";
+    private static final String KEY_DAY_START = "day_start";
     private static final String KEY_USED = "used_ms";
     private static final String KEY_SESSION = "session_start";
     private static final String KEY_WARN_80 = "warn_80";
@@ -40,20 +41,20 @@ public final class UsageLimiter {
         return time;
     }
 
-    public static int weekIndex(Context context) {
+    public static int dayIndex(Context context) {
         long days = Math.max(0L, (System.currentTimeMillis() - installTime(context)) / DAY);
-        return (int) (days / 7L);
+        return (int) days;
     }
 
     public static long limitMs(Context context) {
-        int week = weekIndex(context);
-        if (week <= 0) return Long.MAX_VALUE;
-        if (week == 1) return 5L * HOUR;
+        int day = dayIndex(context);
+        if (day < 7) return Long.MAX_VALUE;
+        if (day < 14) return 5L * HOUR;
         return 2L * HOUR;
     }
 
     public static long usedMs(Context context) {
-        resetIfNewWeek(context);
+        resetIfNewDay(context);
         SharedPreferences prefs = prefs(context);
         long used = prefs.getLong(KEY_USED, 0L);
         long start = prefs.getLong(KEY_SESSION, 0L);
@@ -73,11 +74,11 @@ public final class UsageLimiter {
     }
 
     public static boolean shouldShowAds(Context context) {
-        return weekIndex(context) >= 2;
+        return dayIndex(context) >= 14;
     }
 
     public static void startSession(Context context) {
-        resetIfNewWeek(context);
+        resetIfNewDay(context);
         SharedPreferences prefs = prefs(context);
         if (prefs.getLong(KEY_SESSION, 0L) <= 0L) {
             prefs.edit().putLong(KEY_SESSION, SystemClock.elapsedRealtime()).apply();
@@ -94,13 +95,13 @@ public final class UsageLimiter {
         maybeNotify(context, used);
     }
 
-    private static void resetIfNewWeek(Context context) {
+    private static void resetIfNewDay(Context context) {
         SharedPreferences prefs = prefs(context);
-        int week = weekIndex(context);
-        int stored = prefs.getInt(KEY_WEEK, -1);
-        if (stored != week) {
+        long dayStart = UsageWindow.startOfDay(System.currentTimeMillis(), 0);
+        long stored = prefs.getLong(KEY_DAY_START, 0L);
+        if (stored != dayStart) {
             prefs.edit()
-                    .putInt(KEY_WEEK, week)
+                    .putLong(KEY_DAY_START, dayStart)
                     .putLong(KEY_USED, 0L)
                     .putLong(KEY_SESSION, 0L)
                     .putBoolean(KEY_WARN_80, false)
@@ -116,12 +117,12 @@ public final class UsageLimiter {
         if (used * 100L >= limit * 80L && !prefs.getBoolean(KEY_WARN_80, false)) {
             prefs.edit().putBoolean(KEY_WARN_80, true).apply();
             notify(context, "Meter NG free time",
-                    "About " + timeLeft(limit - used) + " of free use left.");
+                    "About " + timeLeft(limit - used) + " of free use left today.");
         }
         if (used >= limit && !prefs.getBoolean(KEY_WARN_100, false)) {
             prefs.edit().putBoolean(KEY_WARN_100, true).apply();
-            notify(context, "Free usage finished",
-                    "Upgrade to Meter NG premium to keep using the app.");
+            notify(context, "Free usage finished for today",
+                    "Meter NG unlocks again tomorrow. Upgrade to premium to use it now.");
         }
     }
 

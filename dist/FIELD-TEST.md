@@ -141,7 +141,8 @@ Gmail, Gemini, Pinterest and similar apps need Play services. **Keep Google serv
 
 - On first accept of the terms, Meter NG sends a random user ID, signup time, brand and optional referral code to the developer ntfy topic. See `SIGNUP-SETUP.md`.
 - Each user ID is their referral code.
-- Week 1 unlimited; week 2 five hours; week 3+ two hours plus an ad placeholder. When the limit is reached the app locks and stops the lane. A notification warns near the end.
+- First 7 days unlimited; days 7-13 five hours per day; day 14+ two hours per day plus an ad placeholder. Usage resets at Lagos midnight; when the daily limit is reached the app locks until the next day and stops the lane. A notification warns at 80%.
+- See `SERVER-SETUP.md` for the backend that keeps the same user ID across a reinstall.
 - Premium is 500 naira/month. Payment is not built yet; the lock screen opens WhatsApp.
 
 ## Data tracker

@@ -950,8 +950,8 @@ public final class DataTrackerActivity extends Activity {
         startService(stop);
         new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("Free usage finished")
-                .setMessage("You have used your free Meter NG time for this week. "
-                        + "Upgrade to premium (₦500/month) to keep using the app.")
+                .setMessage("You have used your free Meter NG time for today. Meter NG unlocks again tomorrow. "
+                        + "Upgrade to premium (₦500/month) to keep using the app now.")
                 .setPositiveButton("WhatsApp to upgrade", (d, w) -> {
                     ContactLinks.openWhatsApp(this);
                     finishAffinity();
