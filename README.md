@@ -280,7 +280,7 @@ The PC companion is a separate Java app, not the Android APK.
 - Detects Wi-Fi/Ethernet, shows interface totals since boot, and lists running processes.
 - On Windows, blocks selected programs with Windows Firewall. Run it as administrator.
 - It does not show per-app byte counts on Windows yet (needs native ETW), has no SMS evidence, and does not block on macOS/Linux yet.
-- Download `MeterNgPC.zip` or `MeterNgPC.jar` from the PC release.
+- Download `MeterNgPC-Windows.zip` for Windows (bundled Java, no install), or `MeterNgPC.zip` / `MeterNgPC.jar` (Java 17+ required), from the PC release. Unzip, open the `Start Meter NG` folder, and double-click `Start Meter NG.bat`.
 
 ## Copyright and acceptable use
 

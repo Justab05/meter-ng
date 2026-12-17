@@ -4,7 +4,8 @@ Requirements: Java 17 or newer.
 
 Run:
 
-- Windows: double-click `run-windows.bat`
+- Windows, no Java install: download `MeterNgPC-Windows.zip` from the PC release, unzip it, open the `Start Meter NG` folder, and double-click `Start Meter NG.bat`. The Windows Java runtime is included.
+- Windows, with Java 17+ installed: double-click `Start Meter NG.bat` or `run-windows.bat`.
 - Linux: `./run-linux.sh`
 - macOS: `./run-mac.command`
 - Or: `java -jar MeterNgPC.jar`
