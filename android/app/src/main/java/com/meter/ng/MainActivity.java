@@ -90,6 +90,7 @@ public final class MainActivity extends Activity {
     private boolean smsGranted;
     private boolean vpnReady;
     private boolean onboardingShown;
+    private boolean lockShown;
     private String selectedMode = MeterVpnService.MODE_FOCUS;
 
     private String pendingAction;
@@ -112,6 +113,7 @@ public final class MainActivity extends Activity {
     private TextView appListHint;
     private TextView contactBrandText;
     private TextView connectionValue;
+    private TextView connectionChip;
 
     private Button vpnButton;
     private Button usageButton;
@@ -142,10 +144,10 @@ public final class MainActivity extends Activity {
         buildUi();
         refreshPermissions(false);
         refreshStatus();
-        if (BrandGuide.brand(this) == null) {
-            BrandGuide.showBrandPicker(this, this::showPermissionOnboardingIfNeeded);
+        if (!UserIdentity.termsAccepted(this)) {
+            showTermsDialog(this::continueAfterTerms);
         } else {
-            showPermissionOnboardingIfNeeded();
+            continueAfterTerms();
         }
         scanApps();
 
@@ -198,8 +200,8 @@ public final class MainActivity extends Activity {
         brandRow.addView(brandNg, ngParams);
         View brandSpacer = new View(this);
         brandRow.addView(brandSpacer, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView fieldChip = chip("FIELD BUILD", AMBER);
-        brandRow.addView(fieldChip);
+        connectionChip = chip(ConnectionInfo.chipLabel(this), LIME);
+        brandRow.addView(connectionChip);
         header.addView(brandRow);
 
         TextView title = text("Your data.\nOne lane.", INK, 34, SERIF, false);
@@ -354,6 +356,24 @@ public final class MainActivity extends Activity {
         controlCard.addView(blockWifiSwitch, topMargin(8));
         controlCard.addView(text("Focus and saver apply to both Wi-Fi and mobile data. Turn this off to pause the lane on Wi-Fi.",
                 MUTED_2, 8, MONO, false), topMargin(6));
+        Switch supportGoogleSwitch = new Switch(this);
+        supportGoogleSwitch.setText("Keep Google services online");
+        supportGoogleSwitch.setTextSize(10);
+        supportGoogleSwitch.setTypeface(Typeface.MONOSPACE);
+        supportGoogleSwitch.setTextColor(wifiText);
+        supportGoogleSwitch.setThumbTintList(wifiThumb);
+        supportGoogleSwitch.setTrackTintList(wifiTrack);
+        supportGoogleSwitch.setChecked(prefs.getBoolean(MeterVpnService.KEY_SUPPORT_GOOGLE, true));
+        supportGoogleSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            prefs.edit().putBoolean(MeterVpnService.KEY_SUPPORT_GOOGLE, isChecked).apply();
+            if (prefs.getBoolean(MeterVpnService.KEY_ACTIVE, false)) {
+                startService(new Intent(this, MeterVpnService.class)
+                        .setAction(MeterVpnService.ACTION_RELOAD));
+            }
+        });
+        controlCard.addView(supportGoogleSwitch, topMargin(8));
+        controlCard.addView(text("Gmail, Gemini and other Google apps need Play services. Keep this on for them to work.",
+                MUTED_2, 8, MONO, false), topMargin(6));
         Button lockdownButton = button("VPN lockdown settings", false);
         lockdownButton.setOnClickListener(v -> openVpnSettings());
         controlCard.addView(lockdownButton, topMargin(8));
@@ -376,6 +396,14 @@ public final class MainActivity extends Activity {
         diagnosticsButton.setOnClickListener(v -> copyDiagnostics());
         statsCard.addView(diagnosticsButton, topMargin(10));
         header.addView(statsCard);
+
+        if (UsageLimiter.shouldShowAds(this)) {
+            LinearLayout adCard = card();
+            adCard.addView(sectionTitle("Ad space"));
+            adCard.addView(text("Free tier ad. Upgrade to premium to remove ads.",
+                    MUTED, 10, SANS, false), topMargin(6));
+            header.addView(adCard);
+        }
 
         LinearLayout trackerCard = card();
         trackerCard.addView(sectionTitle("Data tracker"));
@@ -558,6 +586,59 @@ public final class MainActivity extends Activity {
     private void styleAccessButton(Button button, boolean primary, String label) {
         button.setText(label);
         applyButtonStyle(button, primary);
+    }
+
+    private void continueAfterTerms() {
+        if (BrandGuide.brand(this) == null) {
+            BrandGuide.showBrandPicker(this, this::showPermissionOnboardingIfNeeded);
+        } else {
+            showPermissionOnboardingIfNeeded();
+        }
+    }
+
+    private void showTermsDialog(Runnable onAccept) {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(6), dp(20), dp(4));
+        content.addView(text(
+                "Meter NG reads Android's mobile and Wi-Fi usage counters and, if you allow it, "
+                        + "carrier SMS on this device to build your report. SMS and usage data stay on the phone.\n\n"
+                        + "On accept, Meter NG sends a random user ID, your signup time, phone brand, and an "
+                        + "optional referral code to the developer's notification service so the developer can "
+                        + "count users and referrals. No SMS, contacts, or personal data are sent.\n\n"
+                        + "Use Meter NG on your own device and SIM. Do not copy, rebrand, or republish the app. "
+                        + "See the LICENSE and NOTICE in the repository.\n\n"
+                        + "By tapping Accept, you agree to these terms.",
+                MUTED, 11, SANS, false));
+        EditText referral = new EditText(this);
+        referral.setHint("Referral code (optional)");
+        referral.setHintTextColor(MUTED_2);
+        referral.setTextColor(INK);
+        referral.setTextSize(11);
+        referral.setSingleLine(true);
+        referral.setInputType(InputType.TYPE_CLASS_TEXT);
+        referral.setBackground(rounded(PANEL_2, LINE));
+        referral.setPadding(dp(10), dp(8), dp(10), dp(8));
+        content.addView(referral, topMargin(10));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Meter NG terms")
+                .setView(scroll)
+                .setPositiveButton("Accept", (d, w) -> {
+                    UserIdentity.acceptTerms(this, referral.getText().toString());
+                    if (onAccept != null) onAccept.run();
+                })
+                .setNegativeButton("Exit", (d, w) -> finishAffinity())
+                .setCancelable(false)
+                .create();
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(
+                    Math.round(getResources().getDisplayMetrics().widthPixels * 0.94f),
+                    Math.round(getResources().getDisplayMetrics().heightPixels * 0.82f)
+            );
+        }
     }
 
     private void showPermissionOnboardingIfNeeded() {
@@ -825,6 +906,10 @@ public final class MainActivity extends Activity {
 
     private void refreshStatus() {
         if (statusChip == null) return;
+        if (UserIdentity.termsAccepted(this) && UsageLimiter.isLocked(this)) {
+            showUsageLock();
+            return;
+        }
         boolean active = prefs.getBoolean(MeterVpnService.KEY_ACTIVE, false);
         String mode = prefs.getString(MeterVpnService.KEY_MODE, MeterVpnService.MODE_IDLE);
         String focus = prefs.getString(MeterVpnService.KEY_FOCUS, null);
@@ -866,6 +951,7 @@ public final class MainActivity extends Activity {
                 ? (hasMobileCounter ? UsageReader.formatBytes(mobileTotal) : "No counters")
                 : "Grant usage access");
         if (connectionValue != null) connectionValue.setText(ConnectionInfo.label(this));
+        if (connectionChip != null) connectionChip.setText(ConnectionInfo.chipLabel(this));
         blockedValue.setText(blockedNow(active, mode, blocked.size(), allowed.size()));
         foregroundValue.setText(foreground == null || foreground.isEmpty()
                 ? "—" : labelFor(foreground) + " · " + foreground);
@@ -902,6 +988,23 @@ public final class MainActivity extends Activity {
             }
         }));
         card.addView(contactBrandText, topMargin(8));
+        final String userId = UserIdentity.id(this);
+        TextView referral = text("Your referral code: " + userId, LIME, 9, MONO, true);
+        referral.setMaxLines(2);
+        referral.setOnClickListener(v -> {
+            ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (manager != null) {
+                manager.setPrimaryClip(ClipData.newPlainText("Meter NG referral code", userId));
+            }
+            toast("Referral code copied.");
+        });
+        card.addView(referral, topMargin(8));
+        card.addView(text("Share this code. New users can paste it when they accept the terms.",
+                MUTED_2, 8, MONO, false), topMargin(4));
+        long signup = UserIdentity.signupTime(this);
+        if (signup > 0) {
+            card.addView(text("Signed up: " + date(signup), MUTED_2, 8, MONO, false), topMargin(4));
+        }
         parent.addView(card);
     }
 
@@ -1098,6 +1201,13 @@ public final class MainActivity extends Activity {
         return MeterVpnService.MODE_ALLOW.equals(selectedMode) ? allowSelection : blockSelection;
     }
 
+    private String date(long millis) {
+        java.text.SimpleDateFormat format =
+                new java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale.UK);
+        format.setTimeZone(UsageWindow.LAGOS);
+        return format.format(new java.util.Date(millis));
+    }
+
     private void toast(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
@@ -1105,10 +1215,42 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        UsageLimiter.startSession(this);
+        if (UserIdentity.termsAccepted(this) && UsageLimiter.isLocked(this)) {
+            showUsageLock();
+            return;
+        }
         if (prefs != null) {
             refreshPermissions(true);
             refreshStatus();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        UsageLimiter.endSession(this);
+        super.onPause();
+    }
+
+    private void showUsageLock() {
+        if (lockShown) return;
+        lockShown = true;
+        Intent stop = new Intent(this, MeterVpnService.class).setAction(MeterVpnService.ACTION_STOP);
+        startService(stop);
+        if (statusDetail != null) {
+            statusDetail.setText("Free usage finished. Upgrade to premium to continue.");
+        }
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Free usage finished")
+                .setMessage("You have used your free Meter NG time for this week. "
+                        + "Upgrade to premium (₦500/month) to keep using the app.")
+                .setPositiveButton("WhatsApp to upgrade", (d, w) -> {
+                    ContactLinks.openWhatsApp(this);
+                    finishAffinity();
+                })
+                .setNegativeButton("Close app", (d, w) -> finishAffinity())
+                .setCancelable(false)
+                .show();
     }
 
     @Override

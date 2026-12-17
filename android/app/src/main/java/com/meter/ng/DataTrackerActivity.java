@@ -71,6 +71,7 @@ public final class DataTrackerActivity extends Activity {
     private boolean loading;
     private boolean lastUsageAccess;
     private boolean lastSmsGranted;
+    private boolean lockShown;
 
     private TextView totalValue;
     private TextView connectionValue;
@@ -920,6 +921,11 @@ public final class DataTrackerActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        UsageLimiter.startSession(this);
+        if (UserIdentity.termsAccepted(this) && UsageLimiter.isLocked(this)) {
+            showUsageLock();
+            return;
+        }
         if (connectionValue != null) connectionValue.setText(ConnectionInfo.label(this));
         if (report == null) return;
         boolean usage = UsageReader.hasUsageAccess(this);
@@ -929,6 +935,30 @@ public final class DataTrackerActivity extends Activity {
             lastSmsGranted = sms;
             loadReport();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        UsageLimiter.endSession(this);
+        super.onPause();
+    }
+
+    private void showUsageLock() {
+        if (lockShown) return;
+        lockShown = true;
+        Intent stop = new Intent(this, MeterVpnService.class).setAction(MeterVpnService.ACTION_STOP);
+        startService(stop);
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Free usage finished")
+                .setMessage("You have used your free Meter NG time for this week. "
+                        + "Upgrade to premium (₦500/month) to keep using the app.")
+                .setPositiveButton("WhatsApp to upgrade", (d, w) -> {
+                    ContactLinks.openWhatsApp(this);
+                    finishAffinity();
+                })
+                .setNegativeButton("Close app", (d, w) -> finishAffinity())
+                .setCancelable(false)
+                .show();
     }
 
     @Override
@@ -1060,6 +1090,23 @@ public final class DataTrackerActivity extends Activity {
         brandLine.setOnClickListener(v -> BrandGuide.showBrandPicker(this, () ->
                 brandLine.setText("Phone brand: " + BrandGuide.brandLabel(this) + " · Change")));
         card.addView(brandLine, topMargin(8));
+        final String userId = UserIdentity.id(this);
+        TextView referral = text("Your referral code: " + userId, LIME, 9, MONO, true);
+        referral.setMaxLines(2);
+        referral.setOnClickListener(v -> {
+            ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (manager != null) {
+                manager.setPrimaryClip(ClipData.newPlainText("Meter NG referral code", userId));
+            }
+            toast("Referral code copied.");
+        });
+        card.addView(referral, topMargin(8));
+        card.addView(text("Share this code. New users can paste it when they accept the terms.",
+                MUTED_2, 8, MONO, false), topMargin(4));
+        long signup = UserIdentity.signupTime(this);
+        if (signup > 0) {
+            card.addView(text("Signed up: " + date(signup), MUTED_2, 8, MONO, false), topMargin(4));
+        }
         return card;
     }
 

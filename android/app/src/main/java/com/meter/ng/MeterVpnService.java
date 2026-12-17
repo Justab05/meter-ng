@@ -40,6 +40,7 @@ public final class MeterVpnService extends VpnService {
     public static final String ACTION_BLOCK = "com.meter.ng.action.BLOCK";
     public static final String ACTION_SEAL_ALL = "com.meter.ng.action.SEAL_ALL";
     public static final String ACTION_STOP = "com.meter.ng.action.STOP";
+    public static final String ACTION_RELOAD = "com.meter.ng.action.RELOAD";
 
     public static final String EXTRA_PACKAGE = "extra_package";
     public static final String EXTRA_PACKAGES = "extra_packages";
@@ -55,6 +56,14 @@ public final class MeterVpnService extends VpnService {
     public static final String KEY_EVENT_TIME = "last_event_time";
     public static final String KEY_SEALED_FROM = "sealed_from";
     public static final String KEY_BLOCK_WIFI = "block_wifi";
+    public static final String KEY_SUPPORT_GOOGLE = "support_google";
+
+    private static final String[] SUPPORT_PACKAGES = {
+            "com.google.android.gms",
+            "com.google.android.gsf",
+            "com.android.vending",
+            "com.google.android.googlequicksearchbox"
+    };
 
     public static final String MODE_IDLE = "idle";
     public static final String MODE_FOCUS = "focus";
@@ -160,6 +169,12 @@ public final class MeterVpnService extends VpnService {
             return START_NOT_STICKY;
         }
 
+        if (ACTION_RELOAD.equals(action)) {
+            startForeground(NOTIFICATION_ID, buildNotificationForMode());
+            new Thread(this::configureVpn, "meter-vpn-reload").start();
+            return START_STICKY;
+        }
+
         if (ACTION_FOCUS.equals(action)) {
             mode = MODE_FOCUS;
             focusPackage = intent.getStringExtra(EXTRA_PACKAGE);
@@ -225,6 +240,12 @@ public final class MeterVpnService extends VpnService {
                     disallowed.add(app.packageName);
                 }
             }
+        }
+
+        // Gmail, Gemini, Pinterest and other Google-dependent apps need Play services.
+        // Keep those support packages online in focus and saver modes unless the user opts out.
+        if (supportGoogle() && (MODE_FOCUS.equals(mode) || MODE_ALLOW.equals(mode))) {
+            for (String packageName : SUPPORT_PACKAGES) disallowed.add(packageName);
         }
 
         Builder builder = new Builder()
@@ -353,6 +374,10 @@ public final class MeterVpnService extends VpnService {
                 || "com.google.android.documentsui".equals(packageName)
                 || "com.android.intentresolver".equals(packageName)
                 || "com.google.android.intentresolver".equals(packageName)
+                || "com.google.android.gms".equals(packageName)
+                || "com.google.android.gsf".equals(packageName)
+                || "com.android.vending".equals(packageName)
+                || "com.google.android.googlequicksearchbox".equals(packageName)
                 || "android".equals(packageName);
     }
 
@@ -500,6 +525,10 @@ public final class MeterVpnService extends VpnService {
 
     private boolean blockOnWifi() {
         return prefs().getBoolean(KEY_BLOCK_WIFI, true);
+    }
+
+    private boolean supportGoogle() {
+        return prefs().getBoolean(KEY_SUPPORT_GOOGLE, true);
     }
 
     private void startNetworkWatcher() {

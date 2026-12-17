@@ -34,6 +34,16 @@ public final class ConnectionInfo {
         return base + " (VPN)";
     }
 
+    /** Short, bold header label: WI-FI, DATA, ETHERNET, VPN, or NO NET. */
+    public static String chipLabel(Context context) {
+        String value = label(context);
+        if (value.startsWith("Wi-Fi")) return "WI-FI";
+        if (value.startsWith("Mobile")) return "DATA";
+        if (value.startsWith("Ethernet")) return "ETHERNET";
+        if (value.startsWith("VPN")) return "VPN";
+        return "NO NET";
+    }
+
     public static boolean isWifi(Context context) {
         ConnectivityManager manager =
                 (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);

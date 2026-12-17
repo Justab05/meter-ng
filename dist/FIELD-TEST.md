@@ -133,6 +133,17 @@ Meter NG detects the current connection and shows it in **Live device state** an
 
 PC: the APK is Android-only. See `PC-SUPPORT.md`.
 
+## Google-dependent apps
+
+Gmail, Gemini, Pinterest and similar apps need Play services. **Keep Google services online** (default on) allows Play services, Play Store and the Google app in focus and saver lanes. Turn it off for strict blocking, but those apps may fail.
+
+## Signup, referrals, and trial
+
+- On first accept of the terms, Meter NG sends a random user ID, signup time, brand and optional referral code to the developer ntfy topic. See `SIGNUP-SETUP.md`.
+- Each user ID is their referral code.
+- Week 1 unlimited; week 2 five hours; week 3+ two hours plus an ad placeholder. When the limit is reached the app locks and stops the lane. A notification warns near the end.
+- Premium is 500 naira/month. Payment is not built yet; the lock screen opens WhatsApp.
+
 ## Data tracker
 
 Open **Data tracker** from the main screen. It reads Android’s mobile counters for the selected period and ranks every app and system service with any mobile data use.
@@ -326,6 +337,10 @@ This is template-based scenario testing, not a trained model and not a guarantee
 - On Wi-Fi, start a lane and confirm blocked apps lose data.
 - Turn off Block on Wi-Fi, connect Wi-Fi, and confirm the lane pauses.
 - Switch between Wi-Fi and mobile and confirm the Connection row updates.
+- Allow Gmail or Gemini in a saver lane and confirm it works with Keep Google services online.
+- Accept the terms and confirm the signup notification arrives on the ntfy topic.
+- Copy the referral code and confirm a new signup with that code includes it.
+- Confirm the header chip shows WI-FI or DATA in bold.
 - Test block list with a normal user app and a system app.
 - Record whether a blocked system app loses data or bypasses the VPN.
 - Run a 30-minute battery check in focus and saver modes.

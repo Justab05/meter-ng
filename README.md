@@ -39,12 +39,31 @@ Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store,
 - If another VPN is already active, Meter NG will not start a lane. If another VPN starts while a lane is active, Meter NG closes its lane and posts a notification so the other VPN can run.
 - Detects the current connection (Wi-Fi, mobile data, Ethernet, or VPN) and shows it in the app.
 - **Block on Wi-Fi too** is on by default. Focus, saver, and block apply on both Wi-Fi and mobile. Turn it off to pause the lane on Wi-Fi.
+- **Keep Google services online** (default on) allows Play services, Play Store, and the Google app in focus and saver lanes, so Gmail, Gemini, and other Google-dependent apps keep working. Turn it off for strict blocking, but those apps may fail.
+- The top-right header chip shows **WI-FI** or **DATA** in bold.
 
 ### Setup help
 
 - On first launch, choose your phone brand. Meter NG uses it to show the right fix if your phone blocks a permission.
 - If a permission is blocked, the app shows short brand-specific steps and opens the right settings.
 - After 3 failed tries, it offers a WhatsApp support link.
+
+### Signup and referrals
+
+- On first launch, accept the terms to use the app.
+- On accept, Meter NG sends a random user ID, signup time, phone brand, and optional referral code to the developer's ntfy topic. No SMS, contacts, or personal data are sent.
+- Each user's ID is their referral code. New users can paste a friend's code at signup. The developer counts referrals from the notifications.
+- See [SIGNUP-SETUP.md](SIGNUP-SETUP.md) for the notification topic and setup.
+
+### Free trial and premium
+
+- Week 1: unlimited app use.
+- Week 2: 5 hours of app use.
+- Week 3 and later: 2 hours of app use, plus a placeholder ad card.
+- When the limit is reached, the app locks and stops the VPN lane. A notification warns near the end.
+- Premium is ₦500/month for full uninterrupted use. Payment is not built yet; the lock screen opens WhatsApp to arrange it.
+- The trial is stored on the phone. Clearing app data or reinstalling resets it. A server is needed for real enforcement.
+- Real ads need an AdMob account and SDK. The current ad card is a placeholder.
 
 ### Data tracker
 
@@ -238,7 +257,7 @@ See `dist/FIELD-TEST.md` for the install checklist, control modes, data-tracker 
 
 ## Version history
 
-- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, yielding to another VPN, Wi-Fi/mobile connection detection, and a Block on Wi-Fi toggle.
+- `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, yielding to another VPN, Wi-Fi/mobile connection detection, a Block on Wi-Fi toggle, Google-services compatibility for focus/saver, a bold WI-FI/DATA header chip, terms acceptance with a random user ID and referral code, signup notifications, and a free-trial usage meter.
 
 ## Safety
 
