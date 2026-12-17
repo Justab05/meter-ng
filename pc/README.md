@@ -4,11 +4,13 @@ Requirements: Java 17 or newer.
 
 Run:
 
-- Windows, no Java install: download `MeterNgPC-Windows.zip` from the PC release, unzip it, open the `Start Meter NG` folder, and double-click `Start Meter NG.bat`. The Windows Java runtime is included.
-- Windows, with Java 17+ installed: double-click `Start Meter NG.bat` or `run-windows.bat`.
+- Windows, no Java install: download `MeterNgPC-Windows.zip` from the PC release, unzip it, open the `Start Meter NG` folder, and double-click `MeterNG.exe`. The Windows Java runtime is included, and no console window opens.
+- To block apps, right-click `MeterNG.exe` and choose **Run as administrator**.
+- If SmartScreen warns, click **More info → Run anyway**.
+- Fallback if the exe is blocked: double-click `Start Meter NG.bat` (also uses the bundled runtime).
 - Linux: `./run-linux.sh`
 - macOS: `./run-mac.command`
-- Or: `java -jar MeterNgPC.jar`
+- Or with Java 17+: `java -jar MeterNgPC.jar`
 
 What it does:
 
