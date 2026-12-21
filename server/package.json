@@ -5,14 +5,15 @@
   "description": "Meter NG entitlement server: trial, premium, referrals, recovery, backups",
   "main": "index.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "start": "node index.js",
     "test": "node --test test/*.test.js",
     "lint": "eslint .",
     "backup": "node -e \"require('./backup').runOnce().then(r=>console.log(r)).catch(e=>{console.error(e.message);process.exit(1)})\"",
-    "restore": "node restore.js"
+    "restore": "node restore.js",
+    "zip": "node scripts/build-zip.js"
   },
   "dependencies": {
     "express": "^4.21.2",

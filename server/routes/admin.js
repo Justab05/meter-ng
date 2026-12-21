@@ -10,6 +10,7 @@ const { metaGet } = require('../db');
 const users = require('../services/users');
 const { PLAN_DAYS } = require('../services/redeem');
 const { asyncHandler } = require('./public');
+const { clientIp } = require('../validate');
 
 function hashKey(value) {
   return crypto.createHash('sha256').update(String(value)).digest();
@@ -32,6 +33,32 @@ function createAdminRoutes({ config, db, clock, backups }) {
   const body = (req) => (req.body && typeof req.body === 'object' ? req.body : {});
 
   router.use(adminAuth(config));
+
+  // Helps you confirm TRUST_PROXY behind the InstaPods proxy: compare the IP the
+  // server believes against the address the proxy forwarded.
+  router.get('/whoami', (req, res) => {
+    const forwardedFor = req.get('x-forwarded-for') || null;
+    const remoteAddress = req.socket && req.socket.remoteAddress ? req.socket.remoteAddress : null;
+    const ip = clientIp(req);
+    let hint;
+    if (!forwardedFor) {
+      hint =
+        'No x-forwarded-for header. Either the client connected directly, or the proxy does not set it.';
+    } else if (ip === remoteAddress) {
+      hint =
+        'The header is present but ignored, so the server reports the proxy address. Raise TRUST_PROXY.';
+    } else {
+      hint = 'The server used x-forwarded-for. TRUST_PROXY matches the proxy in front of the app.';
+    }
+    res.json({
+      ip,
+      remote_address: remoteAddress,
+      forwarded_for: forwardedFor,
+      trust_proxy: req.app.get('trust proxy'),
+      hint,
+      server_time: clock.now()
+    });
+  });
 
   router.post('/codes', (req, res) => {
     const input = body(req);

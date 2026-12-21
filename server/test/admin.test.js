@@ -129,3 +129,30 @@ test('backup-now writes an encrypted file', async (t) => {
   assert.ok(res.body.bytes > 100);
   assert.equal(h.backups.listBackups().length, 1);
 });
+
+test('whoami reports the client IP and the forwarded-for header', async (t) => {
+  const h = await createHarness();
+  t.after(() => h.close());
+
+  const noHeader = await h.admin('GET', '/whoami');
+  assert.equal(noHeader.status, 200);
+  assert.equal(noHeader.body.forwarded_for, null);
+  assert.equal(noHeader.body.trust_proxy, 1);
+  assert.match(noHeader.body.ip, /127\.0\.0\.1|::1/);
+  assert.match(noHeader.body.hint, /No x-forwarded-for header/);
+
+  const proxied = await h.request('GET', '/admin/whoami', {
+    headers: {
+      'x-admin-key': h.config.adminKey,
+      'x-forwarded-for': '203.0.113.9, 198.51.100.7'
+    }
+  });
+  assert.equal(proxied.status, 200);
+  assert.equal(proxied.body.forwarded_for, '203.0.113.9, 198.51.100.7');
+  assert.equal(proxied.body.ip, '198.51.100.7');
+  assert.equal(proxied.body.trust_proxy, 1);
+  assert.match(proxied.body.hint, /TRUST_PROXY matches/);
+
+  const unauthorised = await h.request('GET', '/admin/whoami');
+  assert.equal(unauthorised.status, 401);
+});

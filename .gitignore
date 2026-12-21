@@ -48,3 +48,6 @@ server/*.db-wal
 server/*.db-shm
 *.db.gz.enc
 restored.db
+
+# Built on demand with `npm run zip` in server/
+/meter-ng-server.zip

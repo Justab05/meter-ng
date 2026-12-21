@@ -15,6 +15,20 @@ Hosting steps are in [DEPLOY.md](DEPLOY.md). Restoring a backup is in [RESTORE.m
 - The referrer gets 7 premium days on the referred account's first redemption, capped at 30 days per Lagos calendar month, once per referred device.
 - A recovery code moves the account to a new phone once every 30 days.
 - All day and month boundaries use Africa/Lagos (UTC+1).
+- In production (`NODE_ENV=production`) the server refuses to start without `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, because a silent backup failure is worse than a loud startup failure.
+
+## Rate limits
+
+Per-user limits are the main protection. Per-IP limits are deliberately generous, because many Nigerian users share one carrier NAT address.
+
+| Limit | Default | Scope | Env var |
+|---|---|---|---|
+| Wrong referral codes | 5 a day | per user | `REFERRAL_MAX_GUESSES_PER_DAY` |
+| Wrong referral codes | 200 a day | per IP | `REFERRAL_MAX_GUESSES_PER_IP_PER_DAY` |
+| Recovery attempts | 60 a day | per IP | `RECOVERY_MAX_ATTEMPTS_PER_IP_PER_DAY` |
+| All requests | 600 a minute | per IP | `RATE_LIMIT_MAX` |
+
+All four are counted on the Lagos day or the current minute, and all four can be changed without touching code.
 
 ## Public endpoints
 
@@ -153,6 +167,23 @@ Errors: `404 recovery_code_invalid`, `409 recovery_code_used`, `429 recovery_coo
 
 Every admin call needs the header `x-admin-key`. The key is compared in constant time.
 
+### GET /admin/whoami
+
+Shows the client IP the server sees, the address it actually connected from, and the raw `x-forwarded-for` header. Use it to check `TRUST_PROXY` behind the InstaPods proxy.
+
+```json
+{
+  "ip": "203.0.113.9",
+  "remote_address": "10.0.0.4",
+  "forwarded_for": "203.0.113.9",
+  "trust_proxy": 1,
+  "hint": "The server used x-forwarded-for. TRUST_PROXY matches the proxy in front of the app.",
+  "server_time": 1766326800000
+}
+```
+
+If `ip` equals `remote_address` while `forwarded_for` has a value, the header is being ignored. Raise `TRUST_PROXY`.
+
 ### POST /admin/codes
 
 Body: `{ "plan": "weekly", "count": 10 }`
@@ -210,6 +241,15 @@ No SMS, no app names, no usage numbers, no reports, no contacts, no location.
 ## Logs
 
 Request logs show method, path, status, duration and IP. Device hashes are cut to the first 8 characters. Full hashes are never logged.
+
+## Build the upload file
+
+```bash
+cd server
+npm run zip
+```
+
+Writes `meter-ng-server.zip` in the repository root, with `package.json` at the ZIP root. The ZIP is not committed; build it when you need to upload.
 
 ## Run the tests
 

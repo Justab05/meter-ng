@@ -6,6 +6,7 @@ const { liveClock } = require('./clock');
 const { createNotifier } = require('./notify');
 const { createBackupManager } = require('./backup');
 const { createApp } = require('./app');
+const { describeStartup } = require('./startup');
 
 function main() {
   let config;
@@ -22,12 +23,13 @@ function main() {
   const backups = createBackupManager({ db, config, clock, notifier });
   const app = createApp({ config, db, clock, notifier, backups });
 
-  console.log(`[start] sqlite driver: ${db.driver}`);
-  console.log(`[start] database: ${config.dbPath}`);
-  console.log(`[start] backups: ${config.backupDir} (keep ${config.backupKeep})`);
+  const startup = describeStartup({ config, driver: db.driver });
+  for (const line of startup.lines) console.log(line);
+  for (const warning of startup.warnings) console.warn(warning);
 
   const server = app.listen(config.port, () => {
-    console.log(`[start] Meter NG server listening on ${config.port}`);
+    console.log(`[start] listening on port ${config.port}`);
+    notifier.alert('Meter NG server started').catch(() => {});
   });
 
   backups.startDaily();
