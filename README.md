@@ -22,7 +22,7 @@ Screenshots show the app on the tester's device. Usage numbers are from that dev
 - **Android app** (`com.meter.ng`): the main project. It reads Android's own mobile counters, parses carrier SMS, and can block apps through a local VPN.
 - **Web prototype**: an early, incomplete browser demo with simulated data. Some stylesheets are missing, so it may not render fully. The Android app does not depend on it.
 - **PC companion (beta)**: a Java desktop app for Windows, macOS, and Linux. It detects the connection, shows interface totals, lists processes, and blocks selected programs with Windows Firewall (admin). See [pc/README.md](pc/README.md) and [PC-SUPPORT.md](PC-SUPPORT.md). Download it from the PC release on the Releases page.
-- **Server example**: a small Node/SQLite backend for stable IDs, trial, premium, and referrals. See [SERVER-SETUP.md](SERVER-SETUP.md).
+- **Server**: a Node/SQLite service for accounts, the trial clock, premium, referral rewards, activation codes, recovery codes, and encrypted backups. It stores no usage data, SMS or reports. See [SERVER-SETUP.md](SERVER-SETUP.md) for the API, [DEPLOY.md](DEPLOY.md) for hosting on InstaPods, and [RESTORE.md](RESTORE.md) for backups.
 
 Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store, and signed with a throwaway key. Uninstall any older Meter NG build signed with a different key before installing a new one.
 
@@ -54,7 +54,7 @@ Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store,
 - On first launch, accept the terms to use the app.
 - On accept, Meter NG sends a stable user ID (derived from a hashed device identifier), signup time, phone brand, and optional referral code to the developer's ntfy topic. No SMS, contacts, or personal data are sent.
 - Each user's ID is their referral code. New users can paste a friend's code at signup. The developer counts referrals from the notifications.
-- See [SIGNUP-SETUP.md](SIGNUP-SETUP.md) for the notification topic, and [SERVER-SETUP.md](SERVER-SETUP.md) for the backend that keeps the same ID across a reinstall.
+- See [SIGNUP-SETUP.md](SIGNUP-SETUP.md) for the notification topic, and [SERVER-SETUP.md](SERVER-SETUP.md) for the backend that keeps the same ID across a reinstall and runs referrals.
 
 ### Free trial and premium
 
@@ -62,8 +62,9 @@ Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store,
 - Days 7-13: 5 hours per day.
 - Day 14 and later: 2 hours per day, plus a placeholder ad card.
 - Usage resets at Lagos midnight. When the daily limit is reached, the app locks until the next day and stops the VPN lane. A notification warns at 80% of the daily limit.
-- Premium is ₦500/month for full uninterrupted use. Payment is not built yet; the lock screen opens WhatsApp to arrange it.
-- The trial is stored on the phone. Clearing app data or reinstalling resets it. A server is needed for real enforcement.
+- Premium plans: ₦200 a week, ₦500 a month. A 100 naira daily pass exists behind a config flag and is off by default.
+- Premium is sold as single-use activation codes. You pay by bank transfer, the developer sends a code, and the app redeems it on the server. There is no payment gateway yet.
+- The trial is stored on the phone in the current build. Clearing app data or reinstalling resets it. The server in this repository is the enforcement point for trial and premium; the app does not call it yet.
 - Real ads need an AdMob account and SDK. The current ad card is a placeholder.
 
 ### Data tracker
@@ -195,6 +196,15 @@ The generated queries show template coverage for a deterministic router, not und
 │   ├── app/build.gradle
 │   ├── build.gradle
 │   └── gradlew, gradle/wrapper/             Gradle wrapper
+├── server/                                  Node/SQLite account server
+│   ├── index.js, app.js                     Startup and HTTP app
+│   ├── db.js, config.js, clock.js, time.js  Database, config, clocks, Lagos time
+│   ├── routes/, services/                   Public and admin endpoints, account logic
+│   ├── backup.js, restore.js, notify.js     Encrypted backups, restore, Telegram
+│   ├── test/                                54 server tests
+│   └── .env.example                         Environment variable names only
+├── scripts/smoke-test.sh                    End-to-end check against a live server
+├── DEPLOY.md, RESTORE.md                    Hosting and restore guides
 └── dist/FIELD-TEST.md                       Field-test guide
 ```
 
@@ -221,9 +231,27 @@ Because of `READ_SMS` and `QUERY_ALL_PACKAGES`, this build would not pass Google
 
 ## Privacy
 
-- Everything runs on the phone. Meter NG does not upload SMS, usage data, or reports.
+- Usage data, SMS, reports, and the VPN state stay on the phone. They are never uploaded.
 - SMS parsing keeps the parsed amount, date, carrier, and a short snippet. Full message bodies are not stored.
-- No analytics or tracking SDKs are included.
+- No analytics or tracking SDKs are included. There are no ad SDKs.
+- The app needs `INTERNET` for two things only: the signup notification and, once the account work lands, the account server.
+
+### What leaves the phone
+
+Nothing leaves the phone today unless you accept the terms at first launch. After you accept:
+
+- the app sends a signup notification to the developer's ntfy topic: a stable user ID, signup time, phone brand, and an optional referral code.
+
+The account server in this repository is built and documented, but the current app build does not call it yet. When it does, it will send only:
+
+- a salted SHA-256 hash of the device identifier, never the raw identifier,
+- the app version,
+- the referral code you type, if you type one,
+- the activation code you redeem, if you redeem one.
+
+It will never send SMS content, app names, usage numbers, reports, contacts, or location. The server stores the account, trial and premium dates, referral links, and code redemptions. It stores no usage data.
+
+The server encrypts every backup with AES-256-GCM and sends it to the developer's Telegram. The database lives outside the code folder, so a redeploy does not touch accounts.
 
 ## How the numbers are calculated
 
@@ -258,6 +286,7 @@ See `dist/FIELD-TEST.md` for the install checklist, control modes, data-tracker 
 
 ## Version history
 
+- Server 1.0.0 (not yet released to the app): accounts keyed by hashed device ID, 7 day trial, weekly and monthly premium, referral codes with a 30 day monthly reward cap, single-use activation codes, recovery codes with a 30 day cooldown, admin endpoints, and encrypted Telegram backups. 54 tests.
 - `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, yielding to another VPN, Wi-Fi/mobile connection detection, a Block on Wi-Fi toggle, Google-services compatibility for focus/saver, a bold WI-FI/DATA header chip, terms acceptance with a random user ID and referral code, signup notifications, and a free-trial usage meter, a daily trial reset, a stable reinstall ID, and a Node/SQLite server example.
 
 ## Safety

@@ -37,3 +37,14 @@ dist/*.zip
 
 # PC build output
 pc/build/
+
+# Meter NG server runtime files
+server/node_modules/
+server/.env
+!server/.env.example
+server/backups/
+server/*.db
+server/*.db-wal
+server/*.db-shm
+*.db.gz.enc
+restored.db

@@ -2,12 +2,28 @@
   "name": "meter-ng-server",
   "version": "1.0.0",
   "private": true,
+  "description": "Meter NG entitlement server: trial, premium, referrals, recovery, backups",
   "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test test/*.test.js",
+    "lint": "eslint .",
+    "backup": "node -e \"require('./backup').runOnce().then(r=>console.log(r)).catch(e=>{console.error(e.message);process.exit(1)})\"",
+    "restore": "node restore.js"
   },
   "dependencies": {
     "express": "^4.21.2",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "node-cron": "^3.0.3"
+  },
+  "optionalDependencies": {
     "better-sqlite3": "^11.7.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.15.0"
   }
 }
