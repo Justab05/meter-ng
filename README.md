@@ -22,7 +22,7 @@ Screenshots show the app on the tester's device. Usage numbers are from that dev
 - **Android app** (`com.meter.ng`): the main project. It reads Android's own mobile counters, parses carrier SMS, and can block apps through a local VPN.
 - **Web prototype**: an early, incomplete browser demo with simulated data. Some stylesheets are missing, so it may not render fully. The Android app does not depend on it.
 - **PC companion (beta)**: a Java desktop app for Windows, macOS, and Linux. It detects the connection, shows interface totals, lists processes, and blocks selected programs with Windows Firewall (admin). See [pc/README.md](pc/README.md) and [PC-SUPPORT.md](PC-SUPPORT.md). Download it from the PC release on the Releases page.
-- **Server**: a Node/SQLite service for accounts, the trial clock, premium, referral rewards, activation codes, recovery codes, and encrypted backups. It stores no usage data, SMS or reports. See [SERVER-SETUP.md](SERVER-SETUP.md) for the API, [DEPLOY.md](DEPLOY.md) for hosting on InstaPods, and [RESTORE.md](RESTORE.md) for backups.
+- **Server**: a Node/SQLite service for accounts, the trial clock, premium, referral rewards, activation codes, recovery codes, encrypted backups, and a one-page admin panel at `/admin/panel`. It stores no usage data, SMS or reports. See [SERVER-SETUP.md](SERVER-SETUP.md) for the API, [DEPLOY.md](DEPLOY.md) for hosting on InstaPods, and [RESTORE.md](RESTORE.md) for backups.
 
 Status: field-test build `0.1.0-field`. It is sideloaded, not on the Play Store, and signed with a throwaway key. Uninstall any older Meter NG build signed with a different key before installing a new one.
 
@@ -201,8 +201,9 @@ The generated queries show template coverage for a deterministic router, not und
 │   ├── db.js, config.js, clock.js, time.js  Database, config, clocks, Lagos time
 │   ├── routes/, services/                   Public and admin endpoints, account logic
 │   ├── backup.js, restore.js, notify.js     Encrypted backups, restore, Telegram
-│   ├── startup.js, scripts/build-zip.js     Startup report, ZIP builder
-│   ├── test/                                65 server tests
+│   ├── startup.js, panel.html               Startup report, admin panel page
+│   ├── scripts/build-zip.js                 ZIP builder (npm run zip)
+│   ├── test/                                78 server tests
 │   └── .env.example                         Environment variable names only
 ├── scripts/smoke-test.sh                    End-to-end check against a live server
 ├── DEPLOY.md, RESTORE.md                    Hosting and restore guides
@@ -288,7 +289,7 @@ See `dist/FIELD-TEST.md` for the install checklist, control modes, data-tracker 
 
 ## Version history
 
-- Server 1.0.0 (not yet released to the app): accounts keyed by hashed device ID, 7 day trial, weekly and monthly premium, referral codes with a 30 day monthly reward cap, single-use activation codes, recovery codes with a 30 day cooldown, admin endpoints, and encrypted Telegram backups. 65 tests.
+- Server 1.0.0 (not yet released to the app): accounts keyed by hashed device ID, 7 day trial, weekly and monthly premium, referral codes with a 30 day monthly reward cap, single-use activation codes, recovery codes with a 30 day cooldown, admin endpoints, and encrypted Telegram backups, and a self-contained admin panel. 78 tests.
 - `0.1.0-field`: Lagos-midnight windows, Yesterday, purchase/balance/promo SMS classification, naira parsing, day-by-day top-app share, purchase check, custom date range, future-range handling, 32 unit tests. UI cleanup: System update guard removed, system-apps toggle, lane confirmations, total cutoff over IPv4 and IPv6, first-run phone-brand picker, brand-aware permission help with a WhatsApp fallback, an in-app contact card, yielding to another VPN, Wi-Fi/mobile connection detection, a Block on Wi-Fi toggle, Google-services compatibility for focus/saver, a bold WI-FI/DATA header chip, terms acceptance with a random user ID and referral code, signup notifications, and a free-trial usage meter, a daily trial reset, a stable reinstall ID, and a Node/SQLite server example.
 
 ## Safety

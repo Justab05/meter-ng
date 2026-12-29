@@ -11,6 +11,7 @@ const users = require('../services/users');
 const { PLAN_DAYS } = require('../services/redeem');
 const { asyncHandler } = require('./public');
 const { clientIp } = require('../validate');
+const { createPanelHandler } = require('./panel');
 
 function hashKey(value) {
   return crypto.createHash('sha256').update(String(value)).digest();
@@ -31,6 +32,10 @@ function adminAuth(config) {
 function createAdminRoutes({ config, db, clock, backups }) {
   const router = express.Router();
   const body = (req) => (req.body && typeof req.body === 'object' ? req.body : {});
+
+  // Public page, no key needed to load it. It holds no data and every button
+  // still requires the key. Registered before the auth middleware on purpose.
+  router.get('/panel', createPanelHandler());
 
   router.use(adminAuth(config));
 

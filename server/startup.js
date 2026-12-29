@@ -22,7 +22,12 @@ function isNodeTooOld(version = process.versions.node) {
  * Startup lines and warnings. Kept separate from index.js so a test can check
  * the exact text without starting a server.
  */
-function describeStartup({ config, nodeVersion = process.versions.node, driver = null }) {
+function describeStartup({
+  config,
+  nodeVersion = process.versions.node,
+  driver = null,
+  nodeSqliteAvailable = true
+}) {
   const telegramConfigured = Boolean(config.telegramBotToken && config.telegramChatId);
   const nodeTooOld = isNodeTooOld(nodeVersion);
 
@@ -44,7 +49,13 @@ function describeStartup({ config, nodeVersion = process.versions.node, driver =
         'The built-in SQLite module needs Node 22.13 or newer. Use Node 24 if you can.'
     );
   }
-  return { lines, warnings, telegramConfigured, nodeTooOld };
+  if (!nodeSqliteAvailable) {
+    warnings.push(
+      '[warn] node:sqlite is not available in this Node build. ' +
+        `Using the fallback driver: ${driver || 'better-sqlite3'}.`
+    );
+  }
+  return { lines, warnings, telegramConfigured, nodeTooOld, nodeSqliteAvailable };
 }
 
 module.exports = { MIN_NODE_VERSION, VERSION, isNodeTooOld, describeStartup, versionParts };

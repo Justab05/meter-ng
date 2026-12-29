@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Meter NG admin panel</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    background: #0b0f0d; color: #e8f0e9;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h1 { font-size: 1.25rem; margin: 0 0 4px; }
+  p.note { margin: 0 0 16px; color: #9fb3a5; font-size: 0.9rem; }
+  section {
+    border: 1px solid #23302a; border-radius: 12px;
+    padding: 12px; margin: 0 0 12px; background: #111713;
+  }
+  h2 { font-size: 0.95rem; margin: 0 0 10px; color: #c6ff4a; text-transform: uppercase; letter-spacing: 0.04em; }
+  label { display: block; font-size: 0.85rem; color: #9fb3a5; margin: 8px 0 4px; }
+  input, select, button { font: inherit; }
+  input, select {
+    width: 100%; padding: 11px 12px; min-height: 44px;
+    border-radius: 9px; border: 1px solid #2c3a33;
+    background: #0b0f0d; color: #e8f0e9;
+  }
+  button {
+    min-height: 44px; padding: 11px 16px; border-radius: 9px; cursor: pointer;
+    border: 1px solid #2c3a33; background: #1a241e; color: #e8f0e9; width: 100%;
+  }
+  button.primary { background: #c6ff4a; color: #0b0f0d; border-color: #c6ff4a; font-weight: 600; }
+  button.copy { width: auto; min-height: 38px; padding: 6px 12px; font-size: 0.85rem; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 140px; }
+  .row > button { flex: 1 1 100%; }
+  .grid { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+  pre {
+    margin: 10px 0 0; padding: 10px; border-radius: 9px;
+    background: #060907; border: 1px solid #1c2621;
+    white-space: pre-wrap; word-break: break-word;
+    font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+    max-height: 45vh; overflow: auto;
+  }
+  #status { font-size: 0.9rem; margin: 6px 0 0; }
+  .ok { color: #c6ff4a; }
+  .bad { color: #ff8f8f; }
+  .code-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 0; border-bottom: 1px solid #1c2621;
+  }
+  .code-row code { font: 15px/1.4 ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<h1>Meter NG admin</h1>
+<p class="note">The key stays in this page's memory only. Nothing is saved, and reloading clears it.</p>
+
+<section>
+  <h2>Admin key</h2>
+  <label for="key">Key</label>
+  <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the admin key">
+  <div class="row" style="margin-top:10px">
+    <button class="primary" id="unlock" type="button">Use key</button>
+    <button id="forget" type="button">Forget key</button>
+  </div>
+  <p id="status" class="bad">No key entered. Every action needs one.</p>
+</section>
+
+<section>
+  <h2>Stats</h2>
+  <button id="stats" type="button">Stats</button>
+</section>
+
+<section>
+  <h2>Generate codes</h2>
+  <div class="grid">
+    <div>
+      <label for="plan">Plan</label>
+      <select id="plan">
+        <option value="weekly">Weekly (7 days)</option>
+        <option value="monthly">Monthly (30 days)</option>
+      </select>
+    </div>
+    <div>
+      <label for="count">How many</label>
+      <input id="count" type="number" min="1" max="200" value="5" inputmode="numeric">
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="primary" id="codes" type="button">Generate codes</button>
+  </div>
+</section>
+
+<section>
+  <h2>Grant premium</h2>
+  <label for="userId">User id</label>
+  <input id="userId" type="text" autocomplete="off" spellcheck="false" placeholder="0b0f0a3e-...">
+  <label for="days">Days</label>
+  <input id="days" type="number" min="1" max="3650" value="30" inputmode="numeric">
+  <div class="row" style="margin-top:10px">
+    <button class="primary" id="premium" type="button">Grant premium</button>
+  </div>
+</section>
+
+<section>
+  <h2>Backup</h2>
+  <button id="backup" type="button">Backup now</button>
+</section>
+
+<section>
+  <h2>Who am I</h2>
+  <button id="whoami" type="button">Who am I</button>
+</section>
+
+<section>
+  <h2>Output</h2>
+  <div id="codesOut"></div>
+  <pre id="out">Nothing yet.</pre>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  var adminKey = null;
+
+  function el(id) { return document.getElementById(id); }
+  function out(value) {
+    el('out').textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+    el('codesOut').textContent = '';
+  }
+  function setStatus(text, good) {
+    var s = el('status');
+    s.textContent = text;
+    s.className = good ? 'ok' : 'bad';
+  }
+  function requireKey() {
+    if (!adminKey) {
+      setStatus('Enter the admin key first.', false);
+      throw new Error('No admin key in memory');
+    }
+  }
+
+  function call(path, options) {
+    requireKey();
+    var init = { method: (options && options.method) || 'GET' };
+    if (options && options.body) {
+      init.headers = { 'content-type': 'application/json' };
+      init.body = JSON.stringify(options.body);
+    }
+    init.headers = init.headers || {};
+    init.headers['x-admin-key'] = adminKey;
+    return fetch(path, init).then(function (response) {
+      return response.text().then(function (text) {
+        var data;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+        if (!response.ok) {
+          var message = (data && data.error) ? data.error : ('HTTP ' + response.status);
+          var code = (data && data.code) ? (data.code + ': ') : '';
+          throw new Error(code + message);
+        }
+        return data;
+      });
+    });
+  }
+
+  function copy(text, button) {
+    function done() {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else {
+      fallback();
+    }
+    function fallback() {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); done(); } catch (e) { button.textContent = 'Copy failed'; }
+      document.body.removeChild(area);
+    }
+  }
+
+  function showCodes(codes) {
+    var box = el('codesOut');
+    box.textContent = '';
+    if (!codes || !codes.length) { return; }
+    codes.forEach(function (code) {
+      var row = document.createElement('div');
+      row.className = 'code-row';
+      var label = document.createElement('code');
+      label.textContent = code;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy';
+      button.textContent = 'Copy';
+      button.addEventListener('click', function () { copy(code, button); });
+      row.appendChild(label);
+      row.appendChild(button);
+      box.appendChild(row);
+    });
+  }
+
+  el('unlock').addEventListener('click', function () {
+    var value = el('key').value.trim();
+    if (!value) { setStatus('Paste the admin key first.', false); return; }
+    adminKey = value;
+    el('key').value = '';
+    setStatus('Key loaded in memory. Test it with Who am I.', true);
+  });
+
+  el('forget').addEventListener('click', function () {
+    adminKey = null;
+    setStatus('Key cleared from memory.', false);
+  });
+
+  el('stats').addEventListener('click', function () {
+    call('/admin/stats').then(out, function (err) { setStatus(err.message, false); });
+  });
+
+  el('codes').addEventListener('click', function () {
+    var plan = el('plan').value;
+    var count = Number(el('count').value);
+    call('/admin/codes', { method: 'POST', body: { plan: plan, count: count } }).then(function (data) {
+      out({ plan: data.plan, days: data.days, count: data.count });
+      showCodes(data.codes);
+    }, function (err) { setStatus(err.message, false); });
+  });
+
+  el('premium').addEventListener('click', function () {
+    var userId = el('userId').value.trim();
+    var days = Number(el('days').value);
+    if (!userId) { setStatus('User id is required.', false); return; }
+    call('/admin/premium', { method: 'POST', body: { user_id: userId, days: days } }).then(out,
+      function (err) { setStatus(err.message, false); });
+  });
+
+  el('backup').addEventListener('click', function () {
+    call('/admin/backup-now', { method: 'POST' }).then(out,
+      function (err) { setStatus(err.message, false); });
+  });
+
+  el('whoami').addEventListener('click', function () {
+    call('/admin/whoami').then(out, function (err) { setStatus(err.message, false); });
+  });
+})();
+</script>
+</body>
+</html>

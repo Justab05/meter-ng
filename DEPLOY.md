@@ -1,17 +1,36 @@
 # Deploy the Meter NG server on InstaPods
 
-This guide uses the InstaPods Node.js preset. There is no Docker step and no build step.
-
 The server keeps one account per phone, runs the 7 day trial and the premium clock, runs referrals, sells premium with single-use activation codes, moves an account to a new phone, and sends you encrypted backups on Telegram. It stores no usage data, no SMS and no reports.
+
+The live pod is called `meterng`. Its address is https://meterng.instapods.app.
 
 ## Before you start
 
-Collect these four values first:
+1. Install the InstaPods CLI, if you have not already:
 
-1. An admin key: 32 or more random characters. This is the only way into the admin endpoints. Keep it in a password manager.
-2. A backup encryption key: 32 or more random characters, different from the admin key. If you lose it, you cannot open your own backups.
-3. A Telegram bot token, from @BotFather.
-4. Your Telegram chat ID. Send your new bot a message, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and read `chat.id`.
+```bash
+curl -fsSL https://instapods.com/install.sh | sh
+```
+
+If the installer cannot write to a system folder, send it to your home folder:
+
+```bash
+INSTAPODS_INSTALL="$HOME/.local/bin" curl -fsSL https://instapods.com/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+2. Sign in. The token comes from the InstaPods dashboard:
+
+```bash
+instapods login --token YOUR_TOKEN
+```
+
+3. Have these four values ready. They go in the pod dashboard, never in the code:
+
+- an admin key, 32 or more random characters,
+- a backup encryption key, 32 or more random characters and different from the admin key,
+- a Telegram bot token from @BotFather,
+- your Telegram chat ID.
 
 To generate a key:
 
@@ -19,37 +38,18 @@ To generate a key:
 openssl rand -hex 32
 ```
 
-## 1. Build the upload file
+## 1. Set the environment variables
 
-The repository does not store the ZIP. Build it when you need it:
-
-```bash
-cd server
-npm run zip
-```
-
-That writes `meter-ng-server.zip` in the repository root. `package.json` sits at the ZIP root, so the pod runs the app without an app folder setting.
-
-## 2. Create the pod
-
-1. Sign in to InstaPods and create a new pod.
-2. Choose the Node.js preset. Do not choose Docker.
-3. Choose Node 24, or Node 22.13 or newer. Older versions have no built-in SQLite module and the server refuses to start.
-4. Upload `meter-ng-server.zip`.
-5. Leave the start command as `npm start`. If the preset asks for one, set it to `npm start`.
-6. Do not set an app folder. `package.json` is at the ZIP root.
-
-## 3. Set the environment variables
-
-Open the pod dashboard, find the environment variables section, and add these.
+Open the pod dashboard on InstaPods, open the Env tab, and add these:
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `ADMIN_KEY` | always | Password for the `/admin` endpoints. The server refuses to start without it. |
+| `ADMIN_KEY` | always | Password for the admin endpoints and the panel. The server refuses to start without it. |
 | `BACKUP_ENCRYPTION_KEY` | always | Encrypts every backup. The server refuses to start without it. |
-| `TELEGRAM_BOT_TOKEN` | always in production | Sends alerts and backup files. The server refuses to start without it when `NODE_ENV=production`. |
+| `TELEGRAM_BOT_TOKEN` | always in production | Sends alerts and backup files. Refused at startup without it when `NODE_ENV=production`. |
 | `TELEGRAM_CHAT_ID` | always in production | Where the bot sends alerts and backups. Same rule. |
 | `NODE_ENV` | recommended | Set to `production` on the pod. |
+| `SQLITE_DRIVER` | no | `auto` by default. Set to `better-sqlite3` to force the fallback driver. |
 | `DB_PATH` | no | Database file. Default `/home/instapod/data/meter-ng.db`. |
 | `BACKUP_DIR` | no | Backup folder. Default `/home/instapod/backups`. |
 | `PORT` | no | The pod sets this. The local default is 3000. |
@@ -66,13 +66,26 @@ Open the pod dashboard, find the environment variables section, and add these.
 | `RECOVERY_COOLDOWN_DAYS` | no | Days between phone moves. Default 30. |
 | `TRUST_PROXY` | no | Proxy hops in front of the app. Default 1. |
 
-Never put these values in the repository. `server/.env.example` lists the names only.
+The server refuses to start if a required variable is missing, and the log names the one it wants.
 
-The pod has its own disk, so the database and the backups survive restarts and code redeploys. Keep `DB_PATH` outside the unpacked code folder, as the default already does, so a new upload cannot overwrite the database.
+## 2. Deploy
 
-## 4. Start the pod
+From the `server` folder:
 
-Open the pod log. You should see:
+```bash
+cd server
+instapods deploy meterng
+```
+
+The CLI uploads the folder and restarts the pod. There is no disk step: the pod has its own disk, so the database and backups survive redeploys.
+
+Check what happened:
+
+```bash
+instapods logs meterng
+```
+
+A healthy start looks like this:
 
 ```text
 [start] Meter NG server 1.0.0
@@ -88,46 +101,69 @@ Open the pod log. You should see:
 
 You should also get a Telegram message saying `Meter NG server started`.
 
-Then open `https://your-pod.instapods.app/health`. You should see `{"ok":true,...}`.
-
-If the log says `Refusing to start: missing required environment variable(s)`, add the missing key in the pod dashboard and restart.
-
-If it says `[warn] Node ... is older than 22.13.0`, change the pod to Node 24 or 22.13 or newer.
-
-## 5. Check the client IP and the proxy setting
-
-InstaPods puts a proxy in front of your pod. This endpoint shows what the server sees:
+Then:
 
 ```bash
-curl -s https://your-pod.instapods.app/admin/whoami -H "x-admin-key: $ADMIN_KEY"
+curl https://meterng.instapods.app/health
+```
+
+You should get `{"ok":true,...}`.
+
+If the log says `Refusing to start: missing required environment variable(s)`, add the missing key in the Env tab and deploy again.
+
+If it says `[warn] Node ... is older than 22.13.0`, set the pod to Node 24 or Node 22.13 or newer.
+
+If it says `[warn] node:sqlite is not available in this Node build`, the server is already using the fallback `better-sqlite3` driver, which is installed as a prebuilt binary. Nothing is broken. To install that binary, the pod runs the package install step with scripts allowed; if your npm blocks install scripts, set `SQLITE_DRIVER=better-sqlite3` and allow the `better-sqlite3` install script, or move the pod to Node 24.
+
+## 3. Open the admin panel
+
+The panel is one page and needs no app:
+
+https://meterng.instapods.app/admin/panel
+
+It asks for the admin key and keeps it in the page memory only. Reload the page and the key is gone.
+
+Buttons: Stats, Generate codes, Grant premium, Backup now, Who am I.
+
+- Generate codes: pick weekly or monthly, set the count, and copy each code with its own copy button.
+- Grant premium: paste a user id and a number of days.
+- Backup now: writes an encrypted backup and sends it to Telegram.
+- Who am I: shows the client IP the server sees and the forwarded-for header.
+
+## 4. Check the proxy setting
+
+Open the panel, press Who am I, or call the endpoint:
+
+```bash
+curl -s https://meterng.instapods.app/admin/whoami -H "x-admin-key: $ADMIN_KEY"
 ```
 
 Read `ip`, `remote_address` and `forwarded_for`.
 
-- If `ip` is a real client address and `forwarded_for` has a value, `TRUST_PROXY` is right.
-- If `ip` equals `remote_address` and `forwarded_for` has a value, the server is ignoring the header. Raise `TRUST_PROXY` to 2 and check again.
-- If `forwarded_for` is null, the proxy is not sending the header. Leave `TRUST_PROXY` at 1.
+- If `ip` is a client address and `forwarded_for` has a value, `TRUST_PROXY` is right.
+- If `ip` equals `remote_address` while `forwarded_for` has a value, the header is ignored. Raise `TRUST_PROXY` to 2.
+- If `forwarded_for` is null, the proxy does not send the header. Leave `TRUST_PROXY` at 1.
 
-Run this from your phone on mobile data once, because that is where the carrier NAT matters.
+Run this once from a phone on mobile data, because that is where carrier NAT matters.
 
-## 6. Check it works
+## 5. Check it works
 
-From your computer, in the repository root:
+From the repository root:
 
 ```bash
-ADMIN_KEY='your admin key' ./scripts/smoke-test.sh https://your-pod.instapods.app
+ADMIN_KEY='your admin key' ./scripts/smoke-test.sh https://meterng.instapods.app
 ```
 
-The script registers two throwaway accounts, applies a referral code, reads the status, then deletes both accounts with the admin key. It prints `PASS` for each step.
+The script registers two throwaway accounts, applies a referral code, reads the status, then deletes both accounts. It prints `PASS` for each step.
 
-## 7. Sell premium
+## 6. Sell premium
 
 Activation codes are single use. Weekly adds 7 days, monthly adds 30 days, and both stack on any time left.
 
-Create 10 weekly codes:
+Use the panel, or the API:
 
 ```bash
-curl -s -X POST https://your-pod.instapods.app/admin/codes \
+curl -s -X POST https://meterng.instapods.app/admin/codes \
   -H "x-admin-key: $ADMIN_KEY" \
   -H 'content-type: application/json' \
   -d '{"plan":"weekly","count":10}'
@@ -138,7 +174,7 @@ Give one code to the buyer after the bank transfer. The buyer types it in the ap
 Grant premium days without a code:
 
 ```bash
-curl -s -X POST https://your-pod.instapods.app/admin/premium \
+curl -s -X POST https://meterng.instapods.app/admin/premium \
   -H "x-admin-key: $ADMIN_KEY" \
   -H 'content-type: application/json' \
   -d '{"user_id":"THE-USER-ID","days":30}'
@@ -147,49 +183,54 @@ curl -s -X POST https://your-pod.instapods.app/admin/premium \
 Read the numbers:
 
 ```bash
-curl -s https://your-pod.instapods.app/admin/stats -H "x-admin-key: $ADMIN_KEY"
-curl -s https://your-pod.instapods.app/admin/referrals -H "x-admin-key: $ADMIN_KEY"
+curl -s https://meterng.instapods.app/admin/stats -H "x-admin-key: $ADMIN_KEY"
+curl -s https://meterng.instapods.app/admin/referrals -H "x-admin-key: $ADMIN_KEY"
 ```
 
 Delete a test user:
 
 ```bash
-curl -s -X DELETE https://your-pod.instapods.app/admin/user/THE-USER-ID -H "x-admin-key: $ADMIN_KEY"
+curl -s -X DELETE https://meterng.instapods.app/admin/user/THE-USER-ID -H "x-admin-key: $ADMIN_KEY"
 ```
 
-## 8. Backups
+## 7. Backups
 
 - A backup runs every day at 02:00 Lagos time.
 - A backup also runs after a premium change, at most once an hour.
 - On startup, if the last backup is older than 26 hours, one runs straight away.
 - Each backup is a SQLite snapshot, gzipped, then encrypted with AES-256-GCM.
 - The last 7 files stay in `/home/instapod/backups`, and each one is sent to your Telegram as a document.
-- If a backup fails, you get a Telegram alert.
+- A failed backup sends a Telegram alert.
 
-Test the backup path now:
+Press Backup now in the panel, or:
 
 ```bash
-curl -s -X POST https://your-pod.instapods.app/admin/backup-now -H "x-admin-key: $ADMIN_KEY"
+curl -s -X POST https://meterng.instapods.app/admin/backup-now -H "x-admin-key: $ADMIN_KEY"
 ```
 
-You should get a file in Telegram within a few seconds. Keep those files. They are the only copy you control. [RESTORE.md](RESTORE.md) explains how to open one.
+Keep the files Telegram sends you. They are the only copy you control. [RESTORE.md](RESTORE.md) explains how to open one.
 
-## 9. Update the server later
+## 8. Update the server later
 
-1. Run `npm run zip` in `server/`.
-2. Upload the new ZIP to the pod.
-3. Keep the same environment variables and the same `BACKUP_ENCRYPTION_KEY`.
-4. Check the log, then run the smoke test again.
+1. Change the code.
+2. Run `npm test` and `npm run lint` in `server/`.
+3. Run `instapods deploy meterng` from `server/`.
+4. Keep the same `BACKUP_ENCRYPTION_KEY`. Without it, old backups cannot be opened.
+5. Check the log and run the smoke test again.
+
+## Optional: build a ZIP
+
+`npm run zip` in `server/` writes `meter-ng-server.zip` in the repository root, with `package.json` at the archive root. Use it if you ever move off the CLI. The ZIP is not committed.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Server exits at once | A required key is missing | Add it in the pod dashboard. |
+| `Refusing to start` in the log | A required variable is missing | Add it in the Env tab and deploy again. |
 | `Refusing to start: ... TELEGRAM_BOT_TOKEN` | `NODE_ENV=production` without Telegram | Add the bot token and chat ID. |
-| `No SQLite driver available` | Node is older than 22.13 and the optional `better-sqlite3` build failed | Use Node 24, or Node 22.13 or newer. |
-| Accounts vanish after an upload | The database sits inside the code folder | Set `DB_PATH` to `/home/instapod/data/meter-ng.db`. |
-| Every client shows the same IP | `TRUST_PROXY` does not match the proxy | Check `/admin/whoami`, then raise or lower `TRUST_PROXY`. |
+| `No SQLite driver available` | No `node:sqlite` and no `better-sqlite3` binary | Use Node 24, or allow the `better-sqlite3` install script. |
+| Accounts vanish after a deploy | `DB_PATH` points inside the uploaded folder | Set `DB_PATH` to `/home/instapod/data/meter-ng.db`. |
+| Every client shows the same IP | `TRUST_PROXY` does not match the proxy | Check Who am I, then raise or lower `TRUST_PROXY`. |
+| Panel buttons say `unauthorized` | Wrong admin key | Copy the key from your password manager and press Use key again. |
 | No Telegram messages | Wrong token or chat ID | Send the bot a message first, then check `getUpdates` for the chat ID. |
-| `429` on referral apply | Five wrong codes in one Lagos day for that user, or the network hit 200 | Wait for the next Lagos day. |
-| Backup alert says `failed` | Disk full, or the encryption key is empty | Check disk space and the key. |
+| `429` on referral apply | Five wrong codes in one Lagos day for that user, or 200 from one network | Wait for the next Lagos day. |

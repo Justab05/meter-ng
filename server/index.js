@@ -1,7 +1,7 @@
 'use strict';
 
 const { loadConfig } = require('./config');
-const { openDatabase } = require('./db');
+const { openDatabase, isNodeSqliteAvailable } = require('./db');
 const { liveClock } = require('./clock');
 const { createNotifier } = require('./notify');
 const { createBackupManager } = require('./backup');
@@ -18,12 +18,16 @@ function main() {
   }
 
   const clock = liveClock();
-  const db = openDatabase(config.dbPath);
+  const db = openDatabase(config.dbPath, { driver: config.sqliteDriver });
   const notifier = createNotifier({ config, clock });
   const backups = createBackupManager({ db, config, clock, notifier });
   const app = createApp({ config, db, clock, notifier, backups });
 
-  const startup = describeStartup({ config, driver: db.driver });
+  const startup = describeStartup({
+    config,
+    driver: db.driver,
+    nodeSqliteAvailable: isNodeSqliteAvailable()
+  });
   for (const line of startup.lines) console.log(line);
   for (const warning of startup.warnings) console.warn(warning);
 

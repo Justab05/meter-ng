@@ -32,7 +32,7 @@ async function createHarness(options = {}) {
     ...(options.env || {})
   };
   const config = loadConfig(env);
-  const db = openDatabase(config.dbPath);
+  const db = openDatabase(config.dbPath, { driver: config.sqliteDriver });
   const clock = createClock({ startAt: options.startAt || START });
   const alerts = [];
   const documents = [];

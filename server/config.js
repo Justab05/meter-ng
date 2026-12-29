@@ -21,6 +21,7 @@ const DEFAULTS = {
   RECOVERY_COOLDOWN_DAYS: '30',
   RECOVERY_MAX_ATTEMPTS_PER_IP_PER_DAY: '60',
   DAILY_PASS_ENABLED: 'false',
+  SQLITE_DRIVER: 'auto',
   TRUST_PROXY: '1',
   RATE_LIMIT_WINDOW_MS: String(60 * 1000),
   RATE_LIMIT_MAX: '600'
@@ -93,6 +94,7 @@ function loadConfig(env = process.env) {
       get('RECOVERY_MAX_ATTEMPTS_PER_IP_PER_DAY')
     ),
     dailyPassEnabled: String(get('DAILY_PASS_ENABLED')).toLowerCase() === 'true',
+    sqliteDriver: String(get('SQLITE_DRIVER')).toLowerCase(),
     trustProxy: get('TRUST_PROXY'),
     rateLimitWindowMs: int(env, 'RATE_LIMIT_WINDOW_MS', get('RATE_LIMIT_WINDOW_MS')),
     rateLimitMax: int(env, 'RATE_LIMIT_MAX', get('RATE_LIMIT_MAX')),
@@ -100,6 +102,10 @@ function loadConfig(env = process.env) {
     isTest: env.NODE_ENV === 'test',
     dayMs: DAY_MS
   };
+
+  if (!['auto', 'node:sqlite', 'better-sqlite3'].includes(config.sqliteDriver)) {
+    throw new Error('SQLITE_DRIVER must be auto, node:sqlite or better-sqlite3');
+  }
 
   if (config.adminKey.length < 16) {
     console.warn('[config] ADMIN_KEY is short. Use at least 32 random characters.');

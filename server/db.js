@@ -74,29 +74,55 @@ CREATE TABLE IF NOT EXISTS meta (
 );
 `;
 
-function loadDriver() {
+const DRIVERS = ['auto', 'node:sqlite', 'better-sqlite3'];
+
+function openNodeSqlite(file) {
+  const { DatabaseSync } = require('node:sqlite');
+  return { raw: new DatabaseSync(file), name: 'node:sqlite' };
+}
+
+function openBetterSqlite3(file) {
+  const BetterSqlite3 = require('better-sqlite3');
+  return { raw: new BetterSqlite3(file), name: 'better-sqlite3' };
+}
+
+/**
+ * Node's built-in node:sqlite needs 22.13 or newer. When it is missing, the
+ * prebuilt better-sqlite3 binary is used instead. SQLITE_DRIVER forces one
+ * driver, which is how the fallback is tested.
+ */
+function loadDriver(preferred = 'auto') {
+  if (!DRIVERS.includes(preferred)) {
+    const error = new Error(`SQLITE_DRIVER must be one of: ${DRIVERS.join(', ')}`);
+    error.code = 'BAD_SQLITE_DRIVER';
+    throw error;
+  }
+
+  const attempts =
+    preferred === 'better-sqlite3'
+      ? [['better-sqlite3', openBetterSqlite3]]
+      : preferred === 'node:sqlite'
+        ? [['node:sqlite', openNodeSqlite]]
+        : [
+            ['node:sqlite', openNodeSqlite],
+            ['better-sqlite3', openBetterSqlite3]
+          ];
+
   const errors = [];
-  try {
-    const { DatabaseSync } = require('node:sqlite');
-    return {
-      name: 'node:sqlite',
-      open: (file) => new DatabaseSync(file)
-    };
-  } catch (err) {
-    errors.push(`node:sqlite: ${err.message}`);
+  for (const [name, open] of attempts) {
+    try {
+      const opened = open(':memory:');
+      opened.raw.close();
+      return { name, open: (file) => open(file).raw };
+    } catch (err) {
+      errors.push(`${name}: ${err.message.split('\n')[0]}`);
+    }
   }
-  try {
-    const BetterSqlite3 = require('better-sqlite3');
-    return {
-      name: 'better-sqlite3',
-      open: (file) => new BetterSqlite3(file)
-    };
-  } catch (err) {
-    errors.push(`better-sqlite3: ${err.message}`);
-  }
+
   const error = new Error(
     'No SQLite driver available. Use Node 22.13 or newer (built-in node:sqlite), ' +
-      `or install the optional better-sqlite3 package. Tried: ${errors.join(' | ')}`
+      'or install the optional better-sqlite3 package so its prebuilt binary is present. ' +
+      `Tried: ${errors.join(' | ')}`
   );
   error.code = 'NO_SQLITE_DRIVER';
   throw error;
@@ -155,10 +181,10 @@ function wrap(raw, driverName) {
   };
 }
 
-function openDatabase(dbPath) {
+function openDatabase(dbPath, options = {}) {
   const dir = path.dirname(dbPath);
   fs.mkdirSync(dir, { recursive: true });
-  const driver = loadDriver();
+  const driver = loadDriver(options.driver || 'auto');
   const db = wrap(driver.open(dbPath), driver.name);
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
@@ -180,4 +206,21 @@ function metaSet(db, key, value) {
   );
 }
 
-module.exports = { openDatabase, metaGet, metaSet, SCHEMA, loadDriver };
+function isNodeSqliteAvailable() {
+  try {
+    require('node:sqlite');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+module.exports = {
+  openDatabase,
+  metaGet,
+  metaSet,
+  SCHEMA,
+  loadDriver,
+  isNodeSqliteAvailable,
+  DRIVERS
+};

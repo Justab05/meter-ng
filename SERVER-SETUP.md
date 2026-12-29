@@ -167,6 +167,12 @@ Errors: `404 recovery_code_invalid`, `409 recovery_code_used`, `429 recovery_coo
 
 Every admin call needs the header `x-admin-key`. The key is compared in constant time.
 
+### GET /admin/panel
+
+One self-contained HTML page, no external scripts or fonts, sized for a phone. It is the only admin route that does not need the key, because the page has to load before you can type the key in. It holds no data and every button needs the key.
+
+The page asks for the key, keeps it in memory only, and sends it as `x-admin-key`. Buttons: Stats, Generate codes (with a copy button per code), Grant premium, Backup now, Who am I. The key is never written to `localStorage`, `sessionStorage` or a cookie, and the page is served with `Cache-Control: no-store` and a policy that allows only inline script and calls back to this origin.
+
 ### GET /admin/whoami
 
 Shows the client IP the server sees, the address it actually connected from, and the raw `x-forwarded-for` header. Use it to check `TRUST_PROXY` behind the InstaPods proxy.
@@ -241,6 +247,10 @@ No SMS, no app names, no usage numbers, no reports, no contacts, no location.
 ## Logs
 
 Request logs show method, path, status, duration and IP. Device hashes are cut to the first 8 characters. Full hashes are never logged.
+
+## SQLite drivers
+
+The server uses Node's built-in `node:sqlite` when Node is 22.13 or newer. If that module is missing, it falls back to the prebuilt `better-sqlite3` binary, which is an optional dependency. `SQLITE_DRIVER` forces a choice: `auto` (the default), `node:sqlite`, or `better-sqlite3`. Startup logs which driver is in use, and warns when the fallback is active.
 
 ## Build the upload file
 

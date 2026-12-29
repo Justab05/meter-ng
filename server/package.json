@@ -22,9 +22,12 @@
     "node-cron": "^3.0.3"
   },
   "optionalDependencies": {
-    "better-sqlite3": "^11.7.0"
+    "better-sqlite3": "^12.11.1"
   },
   "devDependencies": {
     "eslint": "^9.15.0"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
   }
 }
