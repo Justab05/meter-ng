@@ -17,6 +17,17 @@ function createPublicRoutes({ config, db, clock, notifier, backups, logger = con
   const router = express.Router();
   const body = (req) => (req.body && typeof req.body === 'object' ? req.body : {});
 
+  // A pod health check usually probes /. Give it a 200 pointer instead of a 404.
+  router.get('/', (req, res) => {
+    res.json({
+      ok: true,
+      service: 'Meter NG server',
+      health: '/health',
+      panel: '/admin/panel',
+      server_time: clock.now()
+    });
+  });
+
   router.get('/health', (req, res) => {
     res.json({ ok: true, server_time: clock.now(), uptime_s: Math.round(process.uptime()) });
   });

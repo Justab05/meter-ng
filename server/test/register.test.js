@@ -112,3 +112,15 @@ test('an unknown user id returns 404', async (t) => {
   assert.equal(res.status, 404);
   assert.equal(res.body.code, 'user_not_found');
 });
+
+test('the root path returns a pointer instead of 404', async (t) => {
+  const h = await createHarness();
+  t.after(() => h.close());
+
+  const res = await h.request('GET', '/');
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.health, '/health');
+  assert.equal(res.body.panel, '/admin/panel');
+});
